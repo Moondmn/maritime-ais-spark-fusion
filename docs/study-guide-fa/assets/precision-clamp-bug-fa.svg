@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="100%" role="img" aria-label="چرا دقت fp64 و حذف clamp چهار کیلومتری حیاتی بود">
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .hdr { fill: #38bdf8; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 18px; font-weight: 700; text-anchor: middle; }
+      .card-bad { fill: #3b1219; stroke: #f87171; stroke-width: 2; rx: 12; }
+      .card-good { fill: #064e3b; stroke: #34d399; stroke-width: 2; rx: 12; }
+      .t { fill: #f8fafc; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 15px; font-weight: 700; text-anchor: middle; }
+      .big { fill: #f8fafc; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 24px; font-weight: 800; text-anchor: middle; }
+      .s { fill: #e2e8f0; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 12.5px; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect class="bg" width="960" height="250" rx="14"/>
+  <text class="hdr" x="480" y="34">۳ باگ عددی مرگبار در شبکه‌های عصبی مکانی — و راه‌حل v2</text>
+
+  <rect class="card-bad" x="650" y="64" width="285" height="156"/>
+  <text class="t" x="792" y="94" style="fill:#fca5a5">باگ ۱: clamp(min=1e-7)</text>
+  <text class="big" x="792" y="138" style="fill:#f87171">کف خطا ≈ 4.0 km</text>
+  <text class="s" x="792" y="168">زیر ۴ کیلومتر گرادیان صفر می‌شد!</text>
+  <text class="s" x="792" y="192">مدل اصلاً خطای ۱۵ دقیقه‌ای را نمی‌دید</text>
+
+  <rect class="card-bad" x="338" y="64" width="285" height="156"/>
+  <text class="t" x="480" y="94" style="fill:#fca5a5">باگ ۲: دقت bf16</text>
+  <text class="big" x="480" y="138" style="fill:#f87171">پله عرض ≈ 28 km</text>
+  <text class="s" x="480" y="168">در عرض جغرافیایی 37.9°</text>
+  <text class="s" x="480" y="192">فاصله‌ها روی شبکه ۲۸ کیلومتری لِه می‌شدند</text>
+
+  <rect class="card-good" x="25" y="64" width="285" height="156"/>
+  <text class="t" x="167" y="94" style="fill:#6ee7b7">راه‌حل v2: fp32 + fp64</text>
+  <text class="big" x="167" y="138" style="fill:#34d399">دقت ≈ 1.3 متر</text>
+  <text class="s" x="167" y="168">atan2(sqrt(a+1e-14), sqrt(1-a+1e-14))</text>
+  <text class="s" x="167" y="192">بازسازی مختصات + خطای واقعی روی کره</text>
+</svg>
