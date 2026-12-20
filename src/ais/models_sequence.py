@@ -1,4 +1,4 @@
-"""Pure-fp32 sequence models: Slaughter-style FusionGRU + single-step MLPControl
+"""Pure-fp32 sequence models: FusionGRU + single-step MLPControl
 trained directly with fp64 Haversine distance loss on uniform 3-min windows.
 """
 
@@ -122,7 +122,7 @@ def build_fusion_model_v2(
     n_harb_classes: int = 4,
     harb_emb_dim: int = 3,
 ):
-    """Build FusionGRU (Slaughter et al. §2.3) or single-step MLPControl."""
+    """Build FusionGRU or single-step MLPControl."""
     import torch
     import torch.nn as nn
 

@@ -202,14 +202,14 @@ Resampling onto an exact 3-minute grid solves both irregular RNN time steps and 
 1. **Kinematic Baselines (`Stay-Put`, `Dead Reckoning`):** Physical lower bound & constant-velocity reference; predicts DR residuals (`res_p*_north_km`, `res_p*_east_km`).
 2. **Spark MLlib `GBTRegressor`:** Native distributed tree ensemble demonstrating end-to-end Spark ML scaling on Parquet.
 3. **LightGBM (`L1` / MAE objective):** Fast histogram-based GBDT benchmark matching our Haversine L1 evaluation metric.
-4. **Slaughter-Style Fusion GRU (`float64` Haversine loss):** Captures 30-min temporal turn/acceleration dynamics over `10 × F_seq` steps fused with static/context features, directly optimizing geographic error without `bf16`/clamp distortion.
+4. **Fusion GRU (`float64` Haversine loss):** Captures 30-min temporal turn/acceleration dynamics over `10 × F_seq` steps fused with static/context features, directly optimizing geographic error without `bf16`/clamp distortion.
 
 ### Clean Additive Ablation Ladder (`SETS_V2`)
 `A` (14 kinematics) → `A_T` (+4 Athens cyclical time) → `B` (+2 vessel static) → `C` (+8 geo) → `D` (+10 weather) → `E_nowx` (28, no weather) → `E` (38, full context)
 
 <!--
 Speaker notes:
-Following Slaughter et al. (2025), we compare tabular GBDTs against recurrent sequence models on identical targets and splits. The clean A through E ladder isolates each context group, plus E_nowx to measure weather's incremental value on top of all other context.
+We compare tabular GBDTs against recurrent sequence models on identical targets and splits. The clean A through E ladder isolates each context group, plus E_nowx to measure weather's incremental value on top of all other context.
 -->
 
 ---
@@ -287,7 +287,7 @@ Every single model family and horizon agrees on the answer to RQ1. Fusion GRU wi
 
 <!--
 Speaker notes:
-Disentangling context explains EVERYTHING: vessel static type and local Athens schedules carry the real predictive signal, geography helps near island channels, and coarse 3-hourly GFS weather is too coarse to help overall (matching Slaughter et al., 2025). Our controlled adaptive-vs-uniform experiment proves adaptive kinematic training sampling outperforms even a 6.7x larger uniform dataset on the exact same untouched 2019 test set!
+Disentangling context explains EVERYTHING: vessel static type and local Athens schedules carry the real predictive signal, geography helps near island channels, and coarse 3-hourly GFS weather is too coarse to help overall. Our controlled adaptive-vs-uniform experiment proves adaptive kinematic training sampling outperforms even a 6.7x larger uniform dataset on the exact same untouched 2019 test set!
 -->
 
 ---

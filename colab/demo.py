@@ -227,7 +227,7 @@ if traj:
         ("family_bootstrap", "Model Family Bootstrap CIs"),
         ("dl_bootstrap", "DL vs Tabular Bootstrap CIs"),
         ("subgroups", "Subgroup Breakdown (Underway, Berthed, Port, Shiptype, Wind)"),
-        ("regime_matrix", "Error-Regime Matrix (Slaughter Fig. 9 Style)"),
+        ("regime_matrix", "Error-Regime Matrix (Input vs Output Distance)"),
     ]:
         rows = traj.get(key)
         if isinstance(rows, list) and rows:

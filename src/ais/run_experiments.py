@@ -4,12 +4,12 @@ Stages (resumable, writes frozen JSON artifacts to ``reports/``):
   baselines  - Stay-Put and Fixed Dead Reckoning on untouched uniform test windows
   ml         - LightGBM L1 full ladder (A..E_nowx x 15/30/60m) + adaptive-vs-uniform
                at 60m E; Spark MLlib GBTRegressor (A and E only x 15/30/60m)
-  dl         - Slaughter-style FusionGRU (A..E_nowx x 15/30/60m, seed 42;
+  dl         - FusionGRU (A..E_nowx x 15/30/60m, seed 42;
                seeds 42/43/44 on 60m A & E) + MLPControl (A & E x 15/30/60m),
                pure fp32 training with fp64 Haversine loss
   bootstrap  - Vessel-level paired bootstrap CIs (underway primary + all rows),
                subgroups (shiptype, season, wind, harbour/island, seen/unseen),
-               and Slaughter Fig. 9 error-regime matrix
+               and error-regime matrix
   events     - Strict future movement-event classification (t+60s, t+600s]
                for Spark LR/RF + LightGBM (A vs E)
   scaling    - Real per-month Spark ETL scaling + Spark vs DuckDB query bench
@@ -294,7 +294,7 @@ def _pair_boot_v2(pa: pd.DataFrame, pe: pd.DataFrame, horizon: str, minutes: int
 
 
 def stage_bootstrap(root: Path, reports_dir: Path, pred_dir: Path, profile: str, metrics: dict[str, Any]) -> None:
-    print(f"\n=== [v2] bootstrap, subgroups & Fig. 9 regime matrix ({profile}) ===", flush=True)
+    print(f"\n=== bootstrap, subgroups & regime matrix ({profile}) ===", flush=True)
     boots: list[dict[str, Any]] = []
     dl_vs_lgb: list[dict[str, Any]] = []
     subgroups: list[dict[str, Any]] = []
@@ -345,7 +345,7 @@ def stage_bootstrap(root: Path, reports_dir: Path, pred_dir: Path, profile: str,
                     _pair_boot_v2(ma, ga, h, minutes, "gru_vs_mlp", "mlp_A", "gru_A")
                 )
 
-    # Slaughter Fig. 9 regime matrix on 60-min best GRU E (fallback LightGBM E)
+    # Error-regime matrix on 60-min best GRU E (fallback LightGBM E)
     regime: list[dict[str, Any]] = []
     p60 = pred_dir / "dl_v2_gru_p3600_E_s42.parquet"
     if not p60.exists():

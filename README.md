@@ -11,7 +11,7 @@ Big Data course project built on the **University of Piraeus AIS Dataset** (Saro
 - **Scale:** `131,202,282` raw AIS rows → `79,111,204` clean rows → `15,535,476` uniform 3-minute resampled rows (`8.45×` compression, `3.30 GB` ZSTD Parquet) processed out-of-core in **14.6 min** via PySpark (`local[8]`).
 - **RQ1 Verdict (Underway `speed > 0.5 kn` primary metric, 306k–327k non-overlapping 2019 test windows):**
   - Context **significantly improves** trajectory prediction across **6/6** vessel-level paired bootstraps (`A` vs `E`, LightGBM & FusionGRU across 15/30/60 min).
-  - **`FusionGRU E_nowx` (`A+T+B+C`) wins every horizon:** **`0.5830 / 1.1110 / 1.6898 km`** underway (`0.0847 / 0.1722 / 0.2682 km` all-rows) — inside Slaughter et al. (2025)'s published 1-hour SOTA range (`1.26–1.89 km`).
+  - **`FusionGRU E_nowx` (`A+T+B+C`) wins every horizon:** **`0.5830 / 1.1110 / 1.6898 km`** underway (`0.0847 / 0.1722 / 0.2682 km` all-rows).
   - **Context contribution (60 min LightGBM vs `A`):** vessel static `B` (`+0.1184 km`) > Athens local time `A_T` (`+0.0292 km`) > geo representation `C` (`+0.0068 km`, `+3.4%` within 1 km of islands) > coarse 3-hour GFS weather `D` (`-0.0226 km` overall; `+1.4%` E-vs-A lift in wind `>10 m/s`).
 - **Adaptive Training Sampling (60 min LightGBM Set `E`):** `adaptive` (`223k` rows, `8.2 s`) = **`1.9719 km`** underway vs `uniform_matched` (`223k`, `2.3515 km`, **−16.1%**) and `uniform_full` (`1.5M`, `40.8 s`, `2.2071 km`, **−10.7%**).
 - **RQ2 (Strict-Future Events `(t+60 s, t+600 s]`):** Context `E` lifts macro-F1 on all 3 classifiers (LogReg `0.345→0.397`, RF `0.523→0.536`, LightGBM `0.573→0.582`); PR-AUC reaches `19.9×` prevalence on `SLOW_MOTION`.

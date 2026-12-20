@@ -683,7 +683,7 @@ def error_regime_matrix(
     fut_dist_col: str = "fut_dist_km",
     bins: Sequence[Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Slaughter Fig. 9 style error matrix binning Haversine error by (input_dist, output_dist)."""
+    """Error matrix binning Haversine error by (input_dist, output_dist)."""
     err = np.asarray(err_km, dtype=np.float64)
     if len(err) != len(df):
         raise ValueError(f"err_km length {len(err)} does not match df length {len(df)}")

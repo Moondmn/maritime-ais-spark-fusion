@@ -291,7 +291,7 @@ def plot_regime_heatmap(metrics: dict, fig_dir: Path) -> str | None:
     cbar.ax.yaxis.set_tick_params(color="#cbd5e1")
     plt.setp(plt.getp(cbar.ax.axes, "yticklabels"), color="#cbd5e1")
     cbar.set_label("Mean Haversine Error (km)", color="#cbd5e1")
-    _style_ax(ax, "Error Regime Heatmap (Slaughter et al. Fig. 9 Style, 60 min)", "30-min Input Distance (km)", "60-min Output Distance (km)")
+    _style_ax(ax, "Error Regime Heatmap (60 min)", "30-min Input Distance (km)", "60-min Output Distance (km)")
     ax.grid(False)
     return _save_fig(fig, fig_dir / "regime-heatmap.png")
 

@@ -18,7 +18,7 @@
   </defs>
   <rect class="bg" width="980" height="300" rx="14"/>
   <text class="hdr" x="490" y="34">&#x200F;معماری شبکه عصبی ترکیبی برنده</text>
-  <text class="s-en" x="490" y="54" style="fill:#94a3b8;font-size:12px">FusionGRU — inspired by Slaughter et al. (2025)</text>
+  <text class="s-en" x="490" y="54" style="fill:#94a3b8;font-size:12px">FusionGRU — Sequence + Context Fusion</text>
 
   <!-- Sequence Input -->
   <rect class="box" x="774" y="68" width="182" height="88" rx="10"/>
