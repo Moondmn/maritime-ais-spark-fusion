@@ -1,77 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="100%" role="img" aria-label="تبدیل AIS نامنظم به شبکه ۳ دقیقه‌ای">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 310" width="100%" direction="rtl" role="img" aria-label="تبدیل پیام نامنظم AIS به شبکه یکنواخت ۳ دقیقه‌ای">
   <defs>
     <style>
       .bg { fill: #0f172a; }
-      .hdr { fill: #38bdf8; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 18px; font-weight: 700; text-anchor: middle; }
-      .lbl { fill: #f8fafc; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 14px; font-weight: 700; text-anchor: end; }
-      .sub { fill: #cbd5e1; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 12px; text-anchor: middle; }
-      .note { fill: #fbbf24; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 12px; font-weight: 600; text-anchor: middle; }
-      .ok { fill: #34d399; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 12px; font-weight: 600; text-anchor: middle; }
+      .hdr { fill: #38bdf8; font-family: Vazirmatn, sans-serif; font-size: 19px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .lbl { fill: #f8fafc; font-family: Vazirmatn, sans-serif; font-size: 14px; font-weight: 700; text-anchor: start; direction: rtl; }
+      .tick { fill: #cbd5e1; font-family: Vazirmatn, sans-serif; font-size: 12px; text-anchor: middle; direction: ltr; }
+      .note { fill: #fca5a5; font-family: Vazirmatn, sans-serif; font-size: 12.5px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .ok { fill: #6ee7b7; font-family: Vazirmatn, sans-serif; font-size: 12.5px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .foot { fill: #94a3b8; font-family: Vazirmatn, sans-serif; font-size: 12.5px; text-anchor: middle; direction: rtl; }
     </style>
   </defs>
-  <rect class="bg" width="960" height="300" rx="14"/>
-  <text class="hdr" x="480" y="34">چرا داده خام را به شبکه یکنواخت ۳ دقیقه‌ای (180 ثانیه) تبدیل می‌کنیم؟</text>
+  <rect class="bg" width="980" height="310" rx="14"/>
+  <text class="hdr" x="490" y="38">&#x200F;چرا داده خام را به شبکه یکنواخت ۳ دقیقه‌ای تبدیل می‌کنیم؟</text>
 
   <!-- Row 1: Raw irregular AIS -->
-  <text class="lbl" x="925" y="92">۱. پیام خام AIS (نامنظم)</text>
-  <line x1="60" y1="115" x2="900" y2="115" stroke="#475569" stroke-width="2"/>
-  <circle cx="95" cy="115" r="7" fill="#f97316"/>
-  <circle cx="112" cy="115" r="7" fill="#f97316"/>
-  <circle cx="128" cy="115" r="7" fill="#f97316"/>
-  <circle cx="175" cy="115" r="7" fill="#f97316"/>
-  <circle cx="250" cy="115" r="7" fill="#f97316"/>
-  <circle cx="290" cy="115" r="7" fill="#f97316"/>
+  <text class="lbl" x="935" y="88">&#x200F;۱. پیام‌های خام و نامنظم (مثال واقعی: ۱۰ تا ۳۲۹ ثانیه فاصله)</text>
+  <line x1="60" y1="120" x2="920" y2="120" stroke="#475569" stroke-width="2"/>
+  <circle cx="95" cy="120" r="7" fill="#f97316"/>
+  <circle cx="112" cy="120" r="7" fill="#f97316"/>
+  <circle cx="129" cy="120" r="7" fill="#f97316"/>
+  <circle cx="180" cy="120" r="7" fill="#f97316"/>
+  <circle cx="258" cy="120" r="7" fill="#f97316"/>
+  <circle cx="298" cy="120" r="7" fill="#f97316"/>
   <!-- Big gap -->
-  <rect x="305" y="98" width="230" height="34" rx="8" fill="#7f1d1d" fill-opacity="0.55" stroke="#ef4444" stroke-dasharray="5,4"/>
-  <text class="note" x="420" y="90" style="fill:#fca5a5">شکاف بزرگ (&gt; 10 دقیقه) — پُل نمی‌زنیم!</text>
-  <circle cx="550" cy="115" r="7" fill="#f97316"/>
-  <circle cx="610" cy="115" r="7" fill="#f97316"/>
-  <circle cx="635" cy="115" r="7" fill="#f97316"/>
-  <circle cx="710" cy="115" r="7" fill="#f97316"/>
-  <circle cx="760" cy="115" r="7" fill="#f97316"/>
-  <circle cx="835" cy="115" r="7" fill="#f97316"/>
-  <circle cx="885" cy="115" r="7" fill="#f97316"/>
+  <rect x="316" y="102" width="224" height="36" rx="8" fill="#7f1d1d" fill-opacity="0.6" stroke="#ef4444" stroke-dasharray="5,4"/>
+  <text class="note" x="428" y="94">&#x200F;شکاف بزرگ بالای ۱۰ دقیقه — پُل نمی‌زنیم</text>
+  <circle cx="560" cy="120" r="7" fill="#f97316"/>
+  <circle cx="622" cy="120" r="7" fill="#f97316"/>
+  <circle cx="648" cy="120" r="7" fill="#f97316"/>
+  <circle cx="722" cy="120" r="7" fill="#f97316"/>
+  <circle cx="780" cy="120" r="7" fill="#f97316"/>
+  <circle cx="852" cy="120" r="7" fill="#f97316"/>
+  <circle cx="905" cy="120" r="7" fill="#f97316"/>
 
   <!-- Row 2: Uniform 3-min grid -->
-  <text class="lbl" x="925" y="185">۲. شبکه ۳ دقیقه‌ای (180 s)</text>
-  <line x1="60" y1="210" x2="900" y2="210" stroke="#475569" stroke-width="2"/>
-  <!-- Grid ticks -->
+  <text class="lbl" x="935" y="182">&#x200F;۲. شبکه زمانی ثابت با گام دقیق ۳ دقیقه (۱۸۰ ثانیه)</text>
+  <line x1="60" y1="214" x2="920" y2="214" stroke="#475569" stroke-width="2"/>
   <g stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3,3">
-    <line x1="90" y1="195" x2="90" y2="225"/>
-    <line x1="160" y1="195" x2="160" y2="225"/>
-    <line x1="230" y1="195" x2="230" y2="225"/>
-    <line x1="300" y1="195" x2="300" y2="225"/>
-    <line x1="370" y1="195" x2="370" y2="225"/>
-    <line x1="440" y1="195" x2="440" y2="225"/>
-    <line x1="510" y1="195" x2="510" y2="225"/>
-    <line x1="580" y1="195" x2="580" y2="225"/>
-    <line x1="650" y1="195" x2="650" y2="225"/>
-    <line x1="720" y1="195" x2="720" y2="225"/>
-    <line x1="790" y1="195" x2="790" y2="225"/>
-    <line x1="860" y1="195" x2="860" y2="225"/>
+    <line x1="90" y1="198" x2="90" y2="230"/>
+    <line x1="164" y1="198" x2="164" y2="230"/>
+    <line x1="238" y1="198" x2="238" y2="230"/>
+    <line x1="312" y1="198" x2="312" y2="230"/>
+    <line x1="386" y1="198" x2="386" y2="230"/>
+    <line x1="460" y1="198" x2="460" y2="230"/>
+    <line x1="534" y1="198" x2="534" y2="230"/>
+    <line x1="608" y1="198" x2="608" y2="230"/>
+    <line x1="682" y1="198" x2="682" y2="230"/>
+    <line x1="756" y1="198" x2="756" y2="230"/>
+    <line x1="830" y1="198" x2="830" y2="230"/>
+    <line x1="904" y1="198" x2="904" y2="230"/>
   </g>
-  <!-- Valid points -->
-  <circle cx="90" cy="210" r="8" fill="#34d399"/>
-  <circle cx="160" cy="210" r="8" fill="#34d399"/>
-  <circle cx="230" cy="210" r="8" fill="#34d399"/>
-  <circle cx="300" cy="210" r="8" fill="#34d399"/>
-  <!-- Missing points (NaN preserved) -->
-  <circle cx="370" cy="210" r="7" fill="none" stroke="#ef4444" stroke-width="2.5"/>
-  <circle cx="440" cy="210" r="7" fill="none" stroke="#ef4444" stroke-width="2.5"/>
-  <circle cx="510" cy="210" r="7" fill="none" stroke="#ef4444" stroke-width="2.5"/>
-  <!-- Valid after gap -->
-  <circle cx="580" cy="210" r="8" fill="#34d399"/>
-  <circle cx="650" cy="210" r="8" fill="#34d399"/>
-  <circle cx="720" cy="210" r="8" fill="#34d399"/>
-  <circle cx="790" cy="210" r="8" fill="#34d399"/>
-  <circle cx="860" cy="210" r="8" fill="#34d399"/>
+  <circle cx="90" cy="214" r="8" fill="#34d399"/>
+  <circle cx="164" cy="214" r="8" fill="#34d399"/>
+  <circle cx="238" cy="214" r="8" fill="#34d399"/>
+  <circle cx="312" cy="214" r="8" fill="#34d399"/>
+  <circle cx="386" cy="214" r="7" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+  <circle cx="460" cy="214" r="7" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+  <circle cx="534" cy="214" r="7" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+  <circle cx="608" cy="214" r="8" fill="#34d399"/>
+  <circle cx="682" cy="214" r="8" fill="#34d399"/>
+  <circle cx="756" cy="214" r="8" fill="#34d399"/>
+  <circle cx="830" cy="214" r="8" fill="#34d399"/>
+  <circle cx="904" cy="214" r="8" fill="#34d399"/>
 
-  <text class="sub" x="90" y="242">t0</text>
-  <text class="sub" x="160" y="242">+3m</text>
-  <text class="sub" x="230" y="242">+6m</text>
-  <text class="sub" x="300" y="242">+9m</text>
-  <text class="note" x="440" y="242" style="fill:#fca5a5">NaN (نامعتبر)</text>
-  <text class="ok" x="720" y="242">۱۰ گام تاریخچه = ۳۰ دقیقه دقیق • افق هدف: +5 / +10 / +20 گام</text>
+  <text class="tick" x="90" y="250">t0</text>
+  <text class="tick" x="164" y="250">+3m</text>
+  <text class="tick" x="238" y="250">+6m</text>
+  <text class="tick" x="312" y="250">+9m</text>
+  <text class="note" x="460" y="250">&#x200F;خالی و نامعتبر</text>
+  <text class="ok" x="756" y="250">&#x200F;۱۰ گام تاریخچه = ۳۰ دقیقه دقیق • افق هدف: ۵ / ۱۰ / ۲۰ گام بعدی</text>
 
-  <text class="sub" x="480" y="278" style="fill:#94a3b8">دایره سبز = نقطه معتبر روی شبکه • دایره قرمز توخالی = شکاف حفظ‌شده (عدم اختراع مسیر خیالی)</text>
+  <text class="foot" x="490" y="286">&#x200F;دایره سبز: نقطه معتبر روی شبکه  •  دایره قرمز توخالی: شکاف حفظ‌شده (بدون ساختن مسیر خیالی)</text>
 </svg>

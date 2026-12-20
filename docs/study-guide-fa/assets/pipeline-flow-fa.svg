@@ -1,59 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="100%" role="img" aria-label="جریان خط لوله Apache Spark ETL">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 280" width="100%" direction="rtl" role="img" aria-label="جریان خط لوله پردازش ماه‌به‌ماه در Apache Spark">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
     </marker>
     <style>
       .bg { fill: #0f172a; }
-      .box { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; rx: 12; }
-      .box-out { fill: #064e3b; stroke: #34d399; stroke-width: 2; rx: 12; }
-      .title { fill: #f8fafc; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 16px; font-weight: 700; text-anchor: middle; }
-      .sub { fill: #cbd5e1; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 12px; text-anchor: middle; }
-      .num { fill: #38bdf8; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 12px; font-weight: 700; text-anchor: middle; }
-      .hdr { fill: #38bdf8; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 18px; font-weight: 700; text-anchor: middle; }
+      .box { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; }
+      .box-out { fill: #064e3b; stroke: #34d399; stroke-width: 2; }
+      .hdr { fill: #38bdf8; font-family: Vazirmatn, sans-serif; font-size: 19px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .num { fill: #7dd3fc; font-family: Vazirmatn, sans-serif; font-size: 13px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .title { fill: #f8fafc; font-family: Vazirmatn, sans-serif; font-size: 16px; font-weight: 700; text-anchor: middle; direction: ltr; }
+      .sub { fill: #cbd5e1; font-family: Vazirmatn, sans-serif; font-size: 12.5px; text-anchor: middle; direction: rtl; }
+      .sub-en { fill: #93c5fd; font-family: Vazirmatn, sans-serif; font-size: 12px; font-weight: 700; text-anchor: middle; direction: ltr; }
+      .foot { fill: #94a3b8; font-family: Vazirmatn, sans-serif; font-size: 12.5px; text-anchor: middle; direction: rtl; }
     </style>
   </defs>
-  <rect class="bg" width="960" height="260" rx="14"/>
-  <text class="hdr" x="480" y="34">خط لوله پردازش ماه‌به‌ماه در Apache Spark (بدون پر شدن حافظه RAM)</text>
+  <rect class="bg" width="980" height="280" rx="14"/>
+  <text class="hdr" x="490" y="38">&#x200F;خط لوله پردازش ماه‌به‌ماه در &#x2066;Apache Spark&#x2069; (بدون پر شدن حافظه)</text>
 
-  <!-- Right to Left flow for Persian RTL -->
-  <rect class="box" x="780" y="64" width="155" height="122" rx="12"/>
-  <text class="num" x="857" y="88">۱. استخراج</text>
-  <text class="title" x="857" y="114">Raw Zip</text>
-  <text class="sub" x="857" y="138">۱۶ ماه مجزا</text>
-  <text class="sub" x="857" y="158">131.2M سطر خام</text>
+  <!-- Step 1 (Rightmost for RTL) -->
+  <rect class="box" x="794" y="68" width="160" height="136" rx="12"/>
+  <text class="num" x="874" y="96">&#x200F;گام ۱: استخراج</text>
+  <text class="title" x="874" y="126">Raw Zip</text>
+  <text class="sub" x="874" y="156">&#x200F;۱۶ ماه مجزا</text>
+  <text class="sub-en" x="874" y="180">131.2M rows</text>
 
-  <line x1="778" y1="125" x2="738" y2="125" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="792" y1="136" x2="752" y2="136" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
 
-  <rect class="box" x="575" y="64" width="158" height="122" rx="12"/>
-  <text class="num" x="654" y="88">۲. پاک‌سازی</text>
-  <text class="title" x="654" y="114">Spark Clean</text>
-  <text class="sub" x="654" y="138">حذف سرعت &gt;50 kn</text>
-  <text class="sub" x="654" y="158">79.1M سطر تمیز</text>
+  <!-- Step 2 -->
+  <rect class="box" x="598" y="68" width="150" height="136" rx="12"/>
+  <text class="num" x="673" y="96">&#x200F;گام ۲: پاک‌سازی</text>
+  <text class="title" x="673" y="126">Spark Clean</text>
+  <text class="sub" x="673" y="156">&#x200F;حذف سرعت بالای ۵۰ گره</text>
+  <text class="sub-en" x="673" y="180">79.1M rows</text>
 
-  <line x1="573" y1="125" x2="533" y2="125" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="596" y1="136" x2="556" y2="136" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
 
-  <rect class="box" x="370" y="64" width="158" height="122" rx="12"/>
-  <text class="num" x="449" y="88">۳. ادغام داده</text>
-  <text class="title" x="449" y="114">Spark Fuse</text>
-  <text class="sub" x="449" y="138">نقشه + هواشناسی</text>
-  <text class="sub" x="449" y="158">+ متادیتای کشتی</text>
+  <!-- Step 3 -->
+  <rect class="box" x="396" y="68" width="156" height="136" rx="12"/>
+  <text class="num" x="474" y="96">&#x200F;گام ۳: ادغام داده</text>
+  <text class="title" x="474" y="126">Spark Fuse</text>
+  <text class="sub" x="474" y="156">&#x200F;نقشه و هواشناسی</text>
+  <text class="sub" x="474" y="180">&#x200F;به همراه نوع کشتی</text>
 
-  <line x1="368" y1="125" x2="328" y2="125" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="394" y1="136" x2="354" y2="136" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
 
-  <rect class="box" x="190" y="64" width="133" height="122" rx="12"/>
-  <text class="num" x="256" y="88">۴. شبکه زمانی</text>
-  <text class="title" x="256" y="114">3-min Grid</text>
-  <text class="sub" x="256" y="138">applyInPandas</text>
-  <text class="sub" x="256" y="158">گام 180 ثانیه</text>
+  <!-- Step 4 -->
+  <rect class="box" x="200" y="68" width="150" height="136" rx="12"/>
+  <text class="num" x="275" y="96">&#x200F;گام ۴: یکنواخت‌سازی</text>
+  <text class="title" x="275" y="126">3-min Grid</text>
+  <text class="sub-en" x="275" y="156">applyInPandas</text>
+  <text class="sub" x="275" y="180">&#x200F;گام ثابت ۱۸۰ ثانیه</text>
 
-  <line x1="188" y1="125" x2="152" y2="125" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="198" y1="136" x2="162" y2="136" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
 
-  <rect class="box-out" x="22" y="64" width="126" height="122" rx="12"/>
-  <text class="num" x="85" y="88" style="fill:#6ee7b7">۵. ذخیره نهایی</text>
-  <text class="title" x="85" y="114">Parquet</text>
-  <text class="sub" x="85" y="138">15.5M سطر</text>
-  <text class="sub" x="85" y="158">3.30 GB (ZSTD)</text>
+  <!-- Step 5 -->
+  <rect class="box-out" x="24" y="68" width="134" height="136" rx="12"/>
+  <text class="num" x="91" y="96" style="fill:#6ee7b7">&#x200F;گام ۵: ذخیره</text>
+  <text class="title" x="91" y="126">Parquet</text>
+  <text class="sub-en" x="91" y="156" style="fill:#a7f3d0">15.5M rows</text>
+  <text class="sub-en" x="91" y="180" style="fill:#6ee7b7">3.30 GB (ZSTD)</text>
 
-  <text class="sub" x="480" y="220" style="fill:#94a3b8">فشرده‌سازی 8.45× در ۱۴.۶ دقیقه • بدون استفاده از .toPandas() روی کل داده • ۵ بررسی صحت‌سنجی خودکار روی هر ۱۶ ماه = OK</text>
+  <text class="foot" x="490" y="236">&#x200F;فشرده‌سازی ۸.۴۵ برابر در ۱۴.۶ دقیقه — بدون بارگذاری کل داده در حافظه رم</text>
+  <text class="foot" x="490" y="258" style="fill:#6ee7b7">&#x200F;تمامی ۵ بررسی صحت‌سنجی روی هر ۱۶ ماه با موفقیت تأیید شدند</text>
 </svg>

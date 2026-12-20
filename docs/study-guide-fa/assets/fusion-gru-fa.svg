@@ -1,68 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 290" width="100%" role="img" aria-label="معماری شبکه عصبی FusionGRU">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" width="100%" direction="rtl" role="img" aria-label="معماری شبکه عصبی FusionGRU">
   <defs>
     <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
     </marker>
     <style>
       .bg { fill: #0f172a; }
-      .hdr { fill: #38bdf8; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 18px; font-weight: 700; text-anchor: middle; }
-      .box { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; rx: 10; }
-      .box-ctx { fill: #1e293b; stroke: #a78bfa; stroke-width: 2; rx: 10; }
-      .box-loss { fill: #064e3b; stroke: #34d399; stroke-width: 2; rx: 10; }
-      .t { fill: #f8fafc; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 14px; font-weight: 700; text-anchor: middle; }
-      .s { fill: #cbd5e1; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 11.5px; text-anchor: middle; }
+      .hdr { fill: #38bdf8; font-family: Vazirmatn, sans-serif; font-size: 19px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .box { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; }
+      .box-ctx { fill: #1e293b; stroke: #a78bfa; stroke-width: 2; }
+      .box-loss { fill: #064e3b; stroke: #34d399; stroke-width: 2; }
+      .t { fill: #f8fafc; font-family: Vazirmatn, sans-serif; font-size: 14px; font-weight: 700; text-anchor: middle; direction: rtl; }
+      .t-en { fill: #f8fafc; font-family: Vazirmatn, sans-serif; font-size: 14px; font-weight: 700; text-anchor: middle; direction: ltr; }
+      .s { fill: #cbd5e1; font-family: Vazirmatn, sans-serif; font-size: 11.5px; text-anchor: middle; direction: rtl; }
+      .s-en { fill: #93c5fd; font-family: Vazirmatn, sans-serif; font-size: 11.5px; text-anchor: middle; direction: ltr; }
+      .foot { fill: #94a3b8; font-family: Vazirmatn, sans-serif; font-size: 12.5px; text-anchor: middle; direction: rtl; }
     </style>
   </defs>
-  <rect class="bg" width="960" height="290" rx="14"/>
-  <text class="hdr" x="480" y="34">معماری مدل برنده: FusionGRU (الهام‌گرفته از Slaughter et al., 2025)</text>
+  <rect class="bg" width="980" height="300" rx="14"/>
+  <text class="hdr" x="490" y="34">&#x200F;معماری شبکه عصبی ترکیبی برنده</text>
+  <text class="s-en" x="490" y="54" style="fill:#94a3b8;font-size:12px">FusionGRU — inspired by Slaughter et al. (2025)</text>
 
   <!-- Sequence Input -->
-  <rect class="box" x="760" y="68" width="170" height="86"/>
-  <text class="t" x="845" y="96">توالی حرکتی (Set A)</text>
-  <text class="s" x="845" y="118">10 گام × 3 دقیقه = 30 دقیقه</text>
-  <text class="s" x="845" y="138">سرعت، زاویه، شتاب، چرخش</text>
+  <rect class="box" x="774" y="68" width="182" height="88" rx="10"/>
+  <text class="t" x="865" y="96">&#x200F;توالی حرکتی (مجموعه A)</text>
+  <text class="s" x="865" y="120">&#x200F;۱۰ گام ۳ دقیقه‌ای = ۳۰ دقیقه</text>
+  <text class="s" x="865" y="140">&#x200F;سرعت، زاویه، شتاب و چرخش</text>
 
   <!-- Context Input -->
-  <rect class="box-ctx" x="760" y="176" width="170" height="80"/>
-  <text class="t" x="845" y="204" style="fill:#ddd6fe">کانتکست (T, B, C, D)</text>
-  <text class="s" x="845" y="226">نوع کشتی، ساعت آتن،</text>
-  <text class="s" x="845" y="244">فاصله بندر/جزیره، باد</text>
+  <rect class="box-ctx" x="774" y="176" width="182" height="84" rx="10"/>
+  <text class="t" x="865" y="204" style="fill:#ddd6fe">&#x200F;اطلاعات کمکی (T, B, C, D)</text>
+  <text class="s" x="865" y="226">&#x200F;نوع کشتی، ساعت محلی آتن</text>
+  <text class="s" x="865" y="246">&#x200F;فاصله بندر، جزیره و باد</text>
 
   <!-- GRU Block -->
-  <line x1="760" y1="111" x2="704" y2="111" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)"/>
-  <rect class="box" x="550" y="68" width="148" height="86"/>
-  <text class="t" x="624" y="96">لایه GRU</text>
-  <text class="s" x="624" y="118">حافظه الگوی چرخش</text>
-  <text class="s" x="624" y="138">و شتاب در ۳۰ دقیقه</text>
+  <line x1="774" y1="112" x2="716" y2="112" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <rect class="box" x="558" y="68" width="154" height="88" rx="10"/>
+  <text class="t-en" x="635" y="96">GRU Layer</text>
+  <text class="s" x="635" y="120">&#x200F;حافظه الگوی چرخش</text>
+  <text class="s" x="635" y="140">&#x200F;و شتاب در ۳۰ دقیقه</text>
 
   <!-- Context Encoder -->
-  <line x1="760" y1="216" x2="704" y2="216" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#arrB)"/>
-  <rect class="box-ctx" x="550" y="176" width="148" height="80"/>
-  <text class="t" x="624" y="204" style="fill:#ddd6fe">Embedding / MLP</text>
-  <text class="s" x="624" y="226">نرمال‌سازی Z-score</text>
-  <text class="s" x="624" y="244">فقط روی داده Train</text>
+  <line x1="774" y1="218" x2="716" y2="218" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <rect class="box-ctx" x="558" y="176" width="154" height="84" rx="10"/>
+  <text class="t-en" x="635" y="204" style="fill:#ddd6fe">Embedding / MLP</text>
+  <text class="s" x="635" y="226">&#x200F;نرمال‌سازی آماری</text>
+  <text class="s" x="635" y="246">&#x200F;فقط روی داده آموزش</text>
 
   <!-- Fusion -->
-  <line x1="550" y1="111" x2="500" y2="152" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)"/>
-  <line x1="550" y1="216" x2="500" y2="176" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#arrB)"/>
-  <rect class="box" x="360" y="118" width="136" height="90" style="stroke:#f59e0b"/>
-  <text class="t" x="428" y="148" style="fill:#fbbf24">ادغام (Fusion)</text>
-  <text class="s" x="428" y="170">Concat + Dense</text>
-  <text class="s" x="428" y="190">خروجی: (ΔN, ΔE)</text>
+  <line x1="558" y1="112" x2="508" y2="152" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <line x1="558" y1="218" x2="508" y2="178" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <rect class="box" x="364" y="118" width="140" height="94" rx="10" style="stroke:#f59e0b"/>
+  <text class="t" x="434" y="148" style="fill:#fbbf24">&#x200F;ادغام بردارها</text>
+  <text class="s-en" x="434" y="172" style="fill:#fde68a">Concat + Dense</text>
+  <text class="s-en" x="434" y="194" style="fill:#e2e8f0">(dN, dE) km</text>
 
   <!-- DR reconstruct -->
-  <line x1="360" y1="163" x2="314" y2="163" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)"/>
-  <rect class="box" x="190" y="118" width="118" height="90"/>
-  <text class="t" x="249" y="146">بازسازی مختصات</text>
-  <text class="s" x="249" y="168">DR + Residual</text>
-  <text class="s" x="249" y="188">در دقت fp64</text>
+  <line x1="364" y1="165" x2="318" y2="165" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <rect class="box" x="190" y="118" width="124" height="94" rx="10"/>
+  <text class="t" x="252" y="148">&#x200F;بازسازی مکان</text>
+  <text class="s-en" x="252" y="172">DR + Residual</text>
+  <text class="s-en" x="252" y="194">float64</text>
 
   <!-- Haversine Loss -->
-  <line x1="190" y1="163" x2="148" y2="163" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrB)"/>
-  <rect class="box-loss" x="26" y="118" width="116" height="90"/>
-  <text class="t" x="84" y="146" style="fill:#6ee7b7">Haversine</text>
-  <text class="s" x="84" y="168">خطای واقعی زمین</text>
-  <text class="s" x="84" y="188">(eps = 1e-14)</text>
+  <line x1="190" y1="165" x2="152" y2="165" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <rect class="box-loss" x="24" y="118" width="124" height="94" rx="10"/>
+  <text class="t-en" x="86" y="148" style="fill:#6ee7b7">Haversine</text>
+  <text class="s" x="86" y="172">&#x200F;خطای واقعی زمین</text>
+  <text class="s-en" x="86" y="194" style="fill:#a7f3d0">eps = 1e-14</text>
 
-  <text class="s" x="480" y="276" style="fill:#94a3b8">نتیجه در افق ۶۰ دقیقه: FusionGRU E_nowx = 1.6898 km | LightGBM E_nowx = 1.8868 km | MLP A = 1.9987 km</text>
+  <text class="foot" x="490" y="284">&#x200F;خطای ۶۰ دقیقه (در حرکت):  مدل &#x2066;FusionGRU&#x2069; برابر ۱.۶۹ کیلومتر  |  &#x2066;LightGBM&#x2069; برابر ۱.۸۹ کیلومتر  |  &#x2066;MLP&#x2069; برابر ۲.۰۰ کیلومتر</text>
 </svg>
