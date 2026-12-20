@@ -100,7 +100,6 @@ REPORT_FILES = [
     "pipeline.json",
     "metrics_trajectory.json",
     "events.json",
-    "anomalies.json",
     "scaling.json",
     "model-summary.md",
 ]
@@ -113,7 +112,6 @@ print("missing      :", missing or "none")
 pipeline = load_json(REPORTS / "pipeline.json")
 traj = load_json(REPORTS / "metrics_trajectory.json")
 events = load_json(REPORTS / "events.json")
-anomalies = load_json(REPORTS / "anomalies.json")
 scaling = load_json(REPORTS / "scaling.json")
 
 v1_pipeline = load_json(V1_REPORTS / "pipeline.json")
@@ -188,10 +186,10 @@ roles = [
     ("Data Provider", "UniPi Piraeus bundle (Zenodo 6323416): 244M AIS, 6,228 static vessels, synopses, GFS weather, geodata"),
     ("Application: Collection", "MD5-verified download + per-month streaming extraction"),
     ("Application: Preparation", "Spark per-month clean -> fuse (geo + cross-month weather) -> 3-min uniform resample Parquet"),
-    ("Application: Analytics", "A..E_nowx/E ablation, LightGBM/Spark GBT/GRU, vessel bootstrap, events, anomalies, scaling"),
+    ("Application: Analytics", "A..E_nowx/E ablation, LightGBM/Spark GBT/FusionGRU, vessel bootstrap, strict-future events, scaling"),
     ("Application: Visualization", "ais.report figures, docs/report.md, docs/dashboard.html, colab/demo.ipynb, slides"),
     ("Framework Provider", "JDK 17 / PySpark, LightGBM, PyTorch (fp64 Haversine on GPU), DuckDB"),
-    ("System Orchestrator", "ais.pipeline / ais.run_experiments / ais.report, config.py contracts, leakage guards"),
+    ("System Orchestrator", "ais.pipeline / ais.run_experiments_v2 / ais.report, config.py contracts, leakage guards"),
     ("Mgmt & Security fabrics", "uv.lock, test_v2_contracts.py, anonymised 64-hex vessel_id, CC BY-NC-SA 4.0"),
 ]
 show_table(roles, ["NBDRA Role", "v2 Instantiation"])
@@ -212,7 +210,7 @@ if pipeline:
 else:
     display(Markdown("_`reports/pipeline.json` pending._"))
 
-show_figure("pipeline-monthly.png", width=800)
+show_figure("v2-etl-monthly.png", width=800)
 
 # %% [markdown]
 # ## 4. RQ1 — Trajectory Ablation (`A..E_nowx`, `E`) & Baselines
@@ -254,12 +252,13 @@ else:
     display(Markdown("_`reports/metrics_trajectory.json` pending._"))
 
 for fig_name in [
-    "baselines.png",
-    "ablation.png",
-    "validation-vs-test.png",
-    "dl-comparison.png",
-    "gru-comparison.png",
-    "feature-importance.png",
+    "v2-v1-vs-v2.png",
+    "v2-ablation.png",
+    "v2-model-comparison.png",
+    "v2-feature-importance.png",
+    "v2-bootstrap.png",
+    "v2-subgroups.png",
+    "v2-regime-heatmap.png",
 ]:
     show_figure(fig_name, width=800)
 
@@ -321,19 +320,7 @@ if events:
 else:
     display(Markdown("_`reports/events.json` pending._"))
 
-show_figure("events-pr-auc.png", width=800)
-
-if anomalies:
-    display(Markdown("**Anomaly Detection & Stop-Point Clustering (`anomalies.json`)**"))
-    det_rows = find_list_of_dicts(anomalies)
-    if det_rows:
-        show_table(det_rows)
-    else:
-        display(Markdown(f"```json\n{json.dumps(anomalies, indent=2)[:2500]}\n```"))
-else:
-    display(Markdown("_`reports/anomalies.json` pending._"))
-
-show_figure("anomalies.png", width=800)
+show_figure("v2-events-pr-auc.png", width=800)
 
 # %% [markdown]
 # ## 8. RQ3 — Big-Data Scalability (`scaling.json`)
@@ -341,21 +328,17 @@ show_figure("anomalies.png", width=800)
 # %%
 if scaling:
     for key, title in [
-        ("etl_monthly", "Per-Month Spark ETL Timings"),
-        ("results", "Spark vs DuckDB Query Scaling"),
+        ("etl_monthly_scaling", "Per-Month Spark ETL Timings"),
+        ("query_benchmarks", "Spark vs DuckDB Query Scaling"),
     ]:
         rows = scaling.get(key)
         if isinstance(rows, list) and rows:
             display(Markdown(f"**{title}**"))
             show_table(rows)
-    if not scaling.get("results"):
-        sc_rows = find_list_of_dicts(scaling)
-        if sc_rows:
-            show_table(sc_rows)
 else:
     display(Markdown("_`reports/scaling.json` pending._"))
 
-show_figure("scaling.png", width=800)
+show_figure("v2-scaling.png", width=800)
 
 # %% [markdown]
 # ## 9. Frozen Model Summary (`reports/model-summary.md`)

@@ -339,7 +339,6 @@ EXPECTED_REPORTS = [
     "pipeline.json",
     "metrics_trajectory.json",
     "events.json",
-    "anomalies.json",
     "scaling.json",
     "model-summary.md",
 ]

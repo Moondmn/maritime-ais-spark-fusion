@@ -1,27 +1,16 @@
-"""Movement-event start classification from the preceding trajectory.
+"""Strict-future movement-event early-warning classification (RQ2).
 
-Label universe: every cleaned dynamic message (the samples table carries the
-same 1.43M-message universe as clean, plus trailing/context features). The
-synopses rows only carry annotations, so sampling them would leave no
-negative examples. A class-C start table is built from the synopses; a message
-at time t is positive for class C iff the vessel has a C_START annotation in
-[t, t + 600 s). The census contains no GAP_START (only GAP_END), so the GAP
-class is dropped (planned contingency).
+A resampled message at time ``t`` is labeled positive for class ``C`` iff the
+vessel has a ``C_START`` annotation in the UniPi synopses strictly in the
+future window ``(t + 60 s, t + 600 s]`` (avoiding same-timestamp leakage).
+The corpus contains no ``GAP_START`` annotations (only ``GAP_END``), so the
+``GAP`` class is dropped.
 
-Models compared per class (one-vs-rest):
-* ``always_no``  - no-event baseline (F1 = 0, precision/recall = 0, PR-AUC =
-  test prevalence);
-* ``logreg``     - Spark MLlib LogisticRegression with inverse-prevalence
-  class weights;
+Models compared per class (one-vs-rest) across feature sets ``A`` vs ``E``:
+* ``always_no``  - no-event baseline (F1 = 0, PR-AUC = test prevalence);
+* ``logreg``     - Spark MLlib LogisticRegression with inverse-prevalence weights;
 * ``rf``         - Spark MLlib RandomForestClassifier with class weights;
-* ``lgbm``       - LightGBM binary classifier with scale_pos_weight.
-
-Threshold tuning: for every model/class a May-trained model scores the June
-validation cap and the probability threshold maximising F1 is selected; the
-final model is retrained on May+June (frozen threshold) and evaluated once on
-Jul. PR-AUC is threshold-free (sklearn average_precision_score) and compared
-with the always-no baseline (prevalence). Reported honestly: near-prevalence
-PR-AUC is a null result.
+* ``lgbm``       - LightGBM binary classifier with ``scale_pos_weight``.
 """
 
 from __future__ import annotations
@@ -33,16 +22,14 @@ import time
 import zipfile
 from collections import Counter
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
 
-from ais.metrics import (
-    SEED, apply_fill_rules, cap_rows, resolve_data_paths, r4, utc_now_iso,
-    write_json,
-)
-from ais.models_tabular import get_spark
+from ais import config as C
+from ais.data_pipeline import get_spark_v2
+from ais.metrics import SEED, cap_rows, r4, utc_now_iso
 
 MONTH_ABBR = {1: "jan", 2: "feb", 3: "mar", 4: "apr", 5: "may", 6: "jun", 7: "jul", 8: "aug", 9: "sep", 10: "oct", 11: "nov", 12: "dec"}
 CLASSES = ["STOP", "CHANGE_IN_SPEED", "SLOW_MOTION"]
@@ -50,16 +37,8 @@ GAP_CLASSES = ["GAP"]
 LABEL_WINDOW_S = 600
 GAP_NOTE = ("No GAP_START annotations exist in the corpus (only GAP_END); "
             "the GAP class is dropped.")
-EVENT_FEATURES = [
-    "speed", "course", "heading", "dlat", "dlon", "dspeed", "dcourse",
-    "dt_prev", "speed_roll5", "msg_idx", "hour", "lat", "lon",
-    "dist_nearest_harbour_km", "in_territorial_waters", "shiptype",
-]
 MODEL_KINDS = ("logreg", "rf", "lgbm")
 ALL_MODELS = ("always_no",) + MODEL_KINDS
-# Bounded caps for Spark LR/RF runtime on the shared laptop (documented in
-# reports/events.json); deterministic cap_rows(seed=42), identical across models.
-TUNE_TRAIN_CAP = 150_000
 TUNE_VAL_CAP = 150_000
 TRAIN_CAP = 250_000
 TEST_CAP = 150_000
@@ -115,11 +94,15 @@ def load_event_starts(synopses_path: str | Path | None = None,
                       year_months: Sequence[tuple[int, int]] | None = None
                       ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Parse synopses annotations -> event starts + census."""
-    paths = resolve_data_paths(root)
-    path = Path(synopses_path) if synopses_path is not None else paths["synopses"]
+    root_path = Path(root) if root is not None else C.ROOT
+    path = (
+        Path(synopses_path)
+        if synopses_path is not None
+        else root_path / "data" / "raw" / "unipi_ais_synopses.zip"
+    )
     if not path.exists():
         raise FileNotFoundError(f"synopses archive not found: {path}")
-    yms = year_months if year_months is not None else [(2017, 5), (2017, 6), (2017, 7)]
+    yms = year_months if year_months is not None else C.profile_months("full_16m")
     rows: list[tuple[int, str, str]] = []
     census: Counter[str] = Counter()
     with zipfile.ZipFile(path) as zf:
@@ -171,90 +154,6 @@ def load_event_starts(synopses_path: str | Path | None = None,
                          for cls in CLASSES},
     }
     return ev, census_out
-
-
-def _features_from_clean(clean_path: Path, fused_path: Path | None
-                         ) -> tuple[pd.DataFrame, str]:
-    """Fallback feature builder from clean messages (+ fused context if present)."""
-    df = pd.read_parquet(
-        clean_path,
-        columns=["t", "vessel_id", "month", "lon", "lat", "heading", "speed",
-                 "course", "segment_id"])
-    df = df.sort_values(["segment_id", "t"], kind="mergesort").reset_index(drop=True)
-    seg = df["segment_id"].to_numpy()
-    new_seg = np.empty(len(df), dtype=bool)
-    new_seg[0] = True
-    if len(df) > 1:
-        new_seg[1:] = seg[1:] != seg[:-1]
-
-    def _diff(values: np.ndarray) -> np.ndarray:
-        out = np.full(len(df), np.nan, dtype=np.float64)
-        if len(df) > 1:
-            out[1:] = values[1:] - values[:-1]
-        out[new_seg] = np.nan
-        return out
-
-    df["dt_prev"] = _diff(df["t"].to_numpy(dtype=np.float64)) / 1000.0
-    df["dlat"] = _diff(df["lat"].to_numpy(dtype=np.float64))
-    df["dlon"] = _diff(df["lon"].to_numpy(dtype=np.float64))
-    df["dspeed"] = _diff(df["speed"].to_numpy(dtype=np.float64))
-    df["dcourse"] = _diff(df["course"].to_numpy(dtype=np.float64))
-    g = df.groupby("segment_id", sort=False)
-    df["speed_roll5"] = g["speed"].transform(
-        lambda s: s.rolling(5, min_periods=1).mean())
-    df["msg_idx"] = g.cumcount().astype(np.int64)
-    df["hour"] = pd.to_datetime(df["t"], unit="ms", utc=True).dt.hour.astype(np.int32)
-
-    if fused_path is not None and fused_path.exists():
-        ctx_cols = ["t", "vessel_id", "shiptype", "dist_nearest_harbour_km",
-                    "in_territorial_waters"]
-        try:
-            fused = pd.read_parquet(fused_path, columns=ctx_cols)
-            df = df.merge(fused, on=["t", "vessel_id"], how="left")
-        except Exception as exc:  # pragma: no cover - defensive for partial artifacts
-            print(f"[events] fused context unavailable ({exc}); kinematics only")
-    return df, f"clean ({clean_path})"
-
-
-def load_messages(root: str | Path | None = None,
-                  samples_path: str | Path | None = None,
-                  profile: str | None = None,
-                  sets: Sequence[str] | None = None,
-                  feature_set: str | None = None
-                  ) -> tuple[pd.DataFrame, list[str], str]:
-    """Load the message universe with trailing-window/kinematic/context features."""
-    paths = resolve_data_paths(root)
-    if profile is not None or sets is not None or feature_set is not None:
-        # resolve via experiments/work_v2 resampled paths if requested
-        resampled_dir = paths.get("resampled") or (Path(root) / "data" / "work_v2" / "resampled" if root else Path("data/work_v2/resampled"))
-        # determine feature set / columns
-        f_set = feature_set or (sets[0] if sets else None) or "A"
-        # If a specific profile or feature set is requested, let's see how run_experiments structures it or fallback to samples/clean
-    spath = Path(samples_path) if samples_path is not None else paths["samples"]
-    cols_needed = ["t", "vessel_id", "month"] + EVENT_FEATURES
-    source = ""
-    df = None
-    if spath.exists():
-        import pyarrow.parquet as pq
-        schema_cols = set(pq.read_schema(spath).names)
-        if all(c in schema_cols for c in cols_needed):
-            df = pd.read_parquet(spath, columns=cols_needed)
-            source = f"samples ({spath})"
-    if df is None:
-        clean = paths["clean"]
-        if not clean.exists():
-            raise FileNotFoundError(
-                f"neither usable samples ({spath}) nor clean ({clean}) found")
-        df, source = _features_from_clean(clean, paths["fused"])
-    df["month"] = df["month"].astype(np.int32)
-    present = [c for c in EVENT_FEATURES if c in df.columns]
-    missing = [c for c in EVENT_FEATURES if c not in df.columns]
-    if missing:
-        print(f"[events] feature columns missing from source, omitted: {missing}")
-    df, _ = apply_fill_rules(df, feature_cols=present)
-    print(f"[data] events messages: {source}, rows={len(df)}, "
-          f"features={len(present)}")
-    return df, present, source
 
 
 def label_messages(msg: pd.DataFrame, ev: pd.DataFrame,
@@ -381,12 +280,10 @@ def _run_events_v2_profile(
     master: str = "local[8]",
 ) -> dict[str, Any]:
     """Profile-driven multi-year strict-future (t+60s, t+600s] event classification."""
-    from ais import config as C
     from ais.metrics import apply_fill_rules_v2, apply_fitted_fill_rules_v2
 
     t0 = time.perf_counter()
-    paths = resolve_data_paths(root)
-    root_path = Path(paths["root"])
+    root_path = Path(root) if root is not None else C.ROOT
     prof = C.PROFILES[profile]
     year_months = C.profile_months(profile)
     ev, census = load_event_starts(root=root_path, year_months=year_months)
@@ -457,7 +354,7 @@ def _run_events_v2_profile(
             "seconds": 0.0,
         })
 
-    spark = get_spark(master=master, app_name="ais-v2-events")
+    spark = get_spark_v2(master=master, app_name="ais-v2-events")
     try:
         for s_name in sets:
             feats = C.set_features_v2(s_name)
@@ -539,205 +436,17 @@ def _run_events_v2_profile(
 
 def run_events_stage(
     root: str | Path | None = None,
-    existing: Mapping[str, Any] | None = None,
-    on_state: Callable[[dict[str, Any]], None] | None = None,
-    spark=None,
-    master: str = "local[4]",
-    profile: str | None = None,
+    master: str = "local[8]",
+    profile: str = "full_16m",
     sets: Sequence[str] | None = None,
-    feature_set: str | None = None,
 ) -> dict[str, Any]:
-    """Run the multi-model event-classification stage; resumable per model."""
-    if profile is not None:
-        return _run_events_v2_profile(
-            root=root,
-            profile=profile,
-            sets=tuple(sets) if sets is not None else ("A", "E"),
-            master=master if master != "local[4]" else "local[8]",
-        )
-    paths = resolve_data_paths(root)
-    t0 = time.perf_counter()
-    ev, census = load_event_starts(root=root)
-    msg, features, source = load_messages(root=root, profile=profile, sets=sets, feature_set=feature_set)
-    labels = label_messages(msg, ev)
-    df = msg[["t", "vessel_id", "month"] + list(features)].copy()
-    for cls in CLASSES:
-        df[cls] = labels[cls].to_numpy()
-    del msg, labels
-
-    train_full = df[df["month"].isin([5, 6])].reset_index(drop=True)
-    test_full = df[df["month"] == 7].reset_index(drop=True)
-    may_full = df[df["month"] == 5].reset_index(drop=True)
-    june_full = df[df["month"] == 6].reset_index(drop=True)
-
-    tune_train = cap_rows(may_full, TUNE_TRAIN_CAP, SEED)
-    tune_val = cap_rows(june_full, TUNE_VAL_CAP, SEED)
-    train = cap_rows(train_full, TRAIN_CAP, SEED)
-    test = cap_rows(test_full, TEST_CAP, SEED)
-    tune_row_ids = np.arange(len(tune_val), dtype=np.int64)
-    test_row_ids = np.arange(len(test), dtype=np.int64)
-
-    prevalence = {}
-    for cls in CLASSES:
-        tr_pos = int(train_full[cls].sum())
-        te_pos = int(test_full[cls].sum())
-        prevalence[cls] = {
-            "train": round(tr_pos / max(len(train_full), 1), 6),
-            "test": round(te_pos / max(len(test_full), 1), 6),
-            "train_pos": tr_pos,
-            "test_pos": te_pos,
-            "test_pct": round(100.0 * te_pos / max(len(test_full), 1), 2),
-        }
-
-    state: dict[str, Any] = dict(existing) if existing else {}
-    if state and state.get("message_source") not in (None, source):
-        print(f"[events] dataset changed ({state.get('message_source')} -> {source}); "
-              "resetting event model results")
-        state = {}
-    state.update({
-        "classes": list(CLASSES),
-        "gap_note": GAP_NOTE,
-        "prevalence": prevalence,
-        "census": census,
-        "label_window_s": LABEL_WINDOW_S,
-        "split": {"train": [5, 6], "tune_train": [5], "validation": [6],
-                  "test": [7]},
-        "universe": "cleaned dynamic messages",
-        "message_source": source,
-        "features": list(features),
-        "caps": {"tune_train": int(TUNE_TRAIN_CAP), "tune_val": int(TUNE_VAL_CAP),
-                 "train": int(TRAIN_CAP), "test": int(TEST_CAP), "seed": SEED},
-        "counts": {
-            "train_full": int(len(train_full)), "test_full": int(len(test_full)),
-            "tune_train": int(len(tune_train)), "tune_val": int(len(tune_val)),
-            "train": int(len(train)), "test": int(len(test)),
-        },
-        "threshold_protocol": (
-            "For each model/class: train on May (capped), score June validation "
-            "(capped), choose the probability threshold maximising F1; retrain "
-            "on May+June (capped) and evaluate July (capped) at the frozen "
-            "threshold. PR-AUC is threshold-free."),
-        "model_params": {
-            "logreg": {"maxIter": 30, "regParam": 0.01, "weightCol": "inverse-prevalence"},
-            "rf": {"numTrees": 100, "maxDepth": 8, "weightCol": "inverse-prevalence", "seed": SEED},
-            "lgbm": {**LGB_EVENT_PARAMS, "scale_pos_weight": "n_neg/n_pos"},
-        },
-        "generated_at": utc_now_iso(),
-    })
-    models: list[dict[str, Any]] = list(state.get("models", []))
-    done = {(r["class"], r["model"]) for r in models}
-
-    # Always-no baseline rows (no training required).
-    added_baseline = False
-    for cls in CLASSES:
-        if (cls, "always_no") in done:
-            continue
-        prev_test = float(test[cls].mean()) if len(test) else 0.0
-        models.append({
-            "class": cls, "model": "always_no",
-            "prevalence": round(prev_test, 6),
-            "prevalence_pct": round(100.0 * prev_test, 2),
-            "precision": 0.0, "recall": 0.0, "f1": 0.0,
-            "pr_auc": round(prev_test, 6),
-            "pr_auc_baseline": round(prev_test, 6),
-            "threshold": None,
-            "train_n": int(len(train)), "test_n": int(len(test)),
-            "train_pos": int(train[cls].sum()), "test_pos": int(test[cls].sum()),
-            "seconds": 0.0,
-        })
-        done.add((cls, "always_no"))
-        added_baseline = True
-    state["models"] = models
-    state["macro_f1"] = _macro_f1(models)
-    if on_state is not None and added_baseline:
-        on_state(state)
-
-    own_spark = spark is None
-    if own_spark:
-        spark = get_spark(master=master, app_name="ais-events")
-
-    try:
-        for cls in CLASSES:
-            y_val = tune_val[cls].to_numpy(dtype=np.int64)
-            y_test = test[cls].to_numpy(dtype=np.int64)
-            for kind in MODEL_KINDS:
-                if (cls, kind) in done:
-                    continue
-                start = time.perf_counter()
-                # ---- threshold tuning on June (May-trained model)
-                t_tune = time.perf_counter()
-                if kind == "lgbm":
-                    prob_val = _lgb_prob(tune_train, tune_val, features, cls, SEED)
-                else:
-                    prob_val = _spark_prob(spark, kind, tune_train, tune_val,
-                                           features, cls, tune_row_ids)
-                threshold, val_f1 = best_f1_threshold(y_val, prob_val)
-                val_pr_auc = _binary_metrics(y_val, prob_val, 0.5)["pr_auc"]
-                tune_sec = time.perf_counter() - t_tune
-
-                # ---- final model on May+June, one July evaluation
-                t_final = time.perf_counter()
-                if kind == "lgbm":
-                    prob_test = _lgb_prob(train, test, features, cls, SEED)
-                else:
-                    prob_test = _spark_prob(spark, kind, train, test,
-                                            features, cls, test_row_ids)
-                met = _binary_metrics(y_test, prob_test, threshold)
-                met_05 = _binary_metrics(y_test, prob_test, 0.5)
-                final_sec = time.perf_counter() - t_final
-                prev = float(y_test.mean()) if len(y_test) else 0.0
-                row = {
-                    "class": cls,
-                    "model": kind,
-                    "prevalence": round(prev, 6),
-                    "prevalence_pct": round(100.0 * prev, 2),
-                    "precision": met["precision"],
-                    "recall": met["recall"],
-                    "f1": met["f1"],
-                    "pr_auc": met["pr_auc"],
-                    "pr_auc_baseline": round(prev, 6),
-                    "threshold": round(float(threshold), 6),
-                    "threshold_tuned_on": "June 2017 validation (May-trained model)",
-                    "validation_f1_at_threshold": r4(val_f1),
-                    "validation_pr_auc_0_5": r4(val_pr_auc),
-                    "precision_at_0_5": met_05["precision"],
-                    "recall_at_0_5": met_05["recall"],
-                    "f1_at_0_5": met_05["f1"],
-                    "tp": met["tp"], "fp": met["fp"], "fn": met["fn"],
-                    "train_n": int(len(train)),
-                    "test_n": int(len(test)),
-                    "tune_train_n": int(len(tune_train)),
-                    "tune_val_n": int(len(tune_val)),
-                    "train_pos": int(train[cls].sum()),
-                    "test_pos": int(y_test.sum()),
-                    "class_weight": ("scale_pos_weight = n_neg/n_pos" if kind == "lgbm"
-                                     else "n/(2*n_pos) positive, n/(2*n_neg) negative"),
-                    "seconds": round(time.perf_counter() - start, 1),
-                    "tune_seconds": round(tune_sec, 1),
-                    "final_seconds": round(final_sec, 1),
-                }
-                models.append(row)
-                done.add((cls, kind))
-                state["models"] = models
-                state["macro_f1"] = _macro_f1(models)
-                if on_state is not None:
-                    on_state(state)
-                print(f"[events] {cls:>15} {kind:>6}: thr={threshold:.3f} "
-                      f"P {met['precision']:.3f} R {met['recall']:.3f} "
-                      f"F1 {met['f1']:.3f} PR-AUC {met['pr_auc']:.4f} "
-                      f"(prev {prev:.4f}, tune_f1 {val_f1:.3f}) "
-                      f"({row['seconds']}s)")
-    finally:
-        if own_spark:
-            spark.stop()
-
-    state["macro_f1"] = _macro_f1(models)
-    state["models"] = models
-    state["best_by_class"] = _best_by_class(models)
-    state["notes"] = _notes(models, prevalence)
-    state["generated_at"] = utc_now_iso()
-    state["stage_seconds"] = round(time.perf_counter() - t0, 1)
-    return state
+    """Run the v2 profile-driven strict-future event-classification stage."""
+    return _run_events_v2_profile(
+        root=root,
+        profile=profile,
+        sets=tuple(sets) if sets is not None else ("A", "E"),
+        master=master,
+    )
 
 
 def _macro_f1(models: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

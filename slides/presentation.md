@@ -133,9 +133,9 @@ This table is the core engineering lesson of our project. Rather than hiding v1 
 Mapped to **NIST SP 1500-6r2** (5 roles + 2 fabrics):
 1. **Data Provider:** UniPi Zenodo 6323416 (MD5 verified).
 2. **Collection & Preparation:** Per-month PySpark ETL (`zip → clean → fuse → resample` Parquet).
-3. **Analytics:** Tabular + GRU ablation (`A..E`), vessel bootstrap, events, anomalies, scaling.
+3. **Analytics:** Tabular + FusionGRU ablation (`A..E`), vessel bootstrap, strict-future events, scaling.
 4. **Visualization & Access:** `ais.report`, dashboard, `colab/demo.ipynb`, slides.
-5. **Orchestrator & Fabrics:** `ais.pipeline` / `run_experiments`, `uv.lock`, anonymized 64-hex IDs, CC BY-NC-SA 4.0.
+5. **Orchestrator & Fabrics:** `ais.pipeline` / `ais.run_experiments_v2`, `uv.lock`, anonymized 64-hex IDs, CC BY-NC-SA 4.0.
 
 </div>
 </div>
