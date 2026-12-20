@@ -1,4 +1,4 @@
-"""Vectorized Saronic Gulf geographic feature enrichment for the v2 AIS pipeline.
+"""Vectorized Saronic Gulf geographic feature enrichment for the AIS pipeline.
 
 Computes harbour proximity/relative bearing, Piraeus port containment, and
 island polygon proximity/relative bearing in a local equirectangular km frame

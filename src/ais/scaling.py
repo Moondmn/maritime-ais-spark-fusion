@@ -57,7 +57,7 @@ def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str
     etl_months: list[dict[str, Any]] = []
     if p_path.is_file():
         pj = json.loads(p_path.read_text())
-        for m in pj.get("months_v2", []):
+        for m in pj.get("months", []):
             etl_months.append({
                 "label": m["label"],
                 "raw_rows": int(m["raw_rows"]),
@@ -72,9 +72,9 @@ def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str
             })
     etl_months.sort(key=lambda r: r["raw_rows"])
 
-    # 2. Benchmark Spark SQL vs DuckDB on available v2 clean & resampled Parquet
-    clean_base = root_path / "data" / "work_v2" / "clean"
-    resamp_base = root_path / "data" / "work_v2" / "resampled"
+    # 2. Benchmark Spark SQL vs DuckDB on available clean & resampled Parquet
+    clean_base = root_path / "data" / "work" / "clean"
+    resamp_base = root_path / "data" / "work" / "resampled"
     bench_sources: list[tuple[str, str, int]] = []
 
     if resamp_base.is_dir():
@@ -137,7 +137,7 @@ def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str
         spark = (
             SparkSession.builder
             .master("local[8]")
-            .appName("ais-v2-scaling")
+            .appName("ais-scaling")
             .config("spark.sql.shuffle.partitions", "32")
             .config("spark.ui.enabled", "false")
             .config("spark.driver.memory", "4g")
@@ -177,8 +177,7 @@ def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str
 
     results.sort(key=lambda r: (r["rows"], r["stage"], r["engine"]))
     return {
-        "version": "v2",
-        "workload": WORKLOAD_DESCRIPTION,
+                "workload": WORKLOAD_DESCRIPTION,
         "etl_monthly_scaling": etl_months,
         "query_benchmarks": results,
         "duckdb_version": duck_ver,

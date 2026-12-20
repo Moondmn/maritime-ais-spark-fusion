@@ -1,39 +1,37 @@
-# Scalable Maritime Data Fusion & Vessel Trajectory Prediction — v2 Report (`full_16m`)
+# Scalable Maritime Data Fusion & Vessel Trajectory Prediction — Report (`full_16m`)
 
-*Generated automatically by `src/ais/report_v2.py` from frozen JSON artifacts under `reports/`.*
+*Generated automatically by `src/ais/report.py` from frozen JSON artifacts under `reports/`.*
 
 ## Executive Overview
 
 - **Profile:** `full_16m` (16/16 months processed)
 - **Raw AIS → Cleaned → 3-min Resampled:** 131,202,282 → 79,111,204 → 15,535,476 rows (8.45× compression, 3303.23 MB ZSTD Parquet)
-- **Static Vessel Registry:** 6,228 unique vessels (corrected from v1 doc typo)
+- **Static Vessel Registry:** 6,228 unique vessels
 - **All ETL Invariants Passed:** `True`
 
 ## Generated Figures
 
-![v2-etl-monthly.png](figures/v2-etl-monthly.png)
+![etl-monthly.png](figures/etl-monthly.png)
 
-![v2-ablation.png](figures/v2-ablation.png)
+![ablation.png](figures/ablation.png)
 
-![v2-model-comparison.png](figures/v2-model-comparison.png)
+![model-comparison.png](figures/model-comparison.png)
 
-![v2-feature-importance.png](figures/v2-feature-importance.png)
+![feature-importance.png](figures/feature-importance.png)
 
-![v2-bootstrap.png](figures/v2-bootstrap.png)
+![bootstrap.png](figures/bootstrap.png)
 
-![v2-subgroups.png](figures/v2-subgroups.png)
+![subgroups.png](figures/subgroups.png)
 
-![v2-regime-heatmap.png](figures/v2-regime-heatmap.png)
+![regime-heatmap.png](figures/regime-heatmap.png)
 
-![v2-events-pr-auc.png](figures/v2-events-pr-auc.png)
+![events-pr-auc.png](figures/events-pr-auc.png)
 
-![v2-scaling.png](figures/v2-scaling.png)
-
-![v2-v1-vs-v2.png](figures/v2-v1-vs-v2.png)
+![scaling.png](figures/scaling.png)
 
 ---
 
-# Piraeus AIS v2 Modeling Summary (`full_16m`)
+# Piraeus AIS Modeling Summary (`full_16m`)
 
 Generated: 2026-12-20T15:21:48Z
 
@@ -127,9 +125,9 @@ Generated: 2026-12-20T15:21:48Z
 
 | Sampling | Train Rows | Underway MAE | All MAE | Berthed MAE |
 |---|---:|---:|---:|---:|
-| adaptive | 0 | 1.9719 | 0.2899 | 0.1824 |
-| uniform_matched | 0 | 2.3515 | 0.3065 | 0.1758 |
-| uniform_full | 0 | 2.2071 | 0.2963 | 0.1743 |
+| adaptive | 223,309 | 1.9719 | 0.2899 | 0.1824 |
+| uniform_matched | 223,309 | 2.3515 | 0.3065 | 0.1758 |
+| uniform_full | 1,500,000 | 2.2071 | 0.2963 | 0.1743 |
 
 ## 6. Vessel-Level Paired Bootstrap (Positive Delta = Context Better)
 

@@ -36,16 +36,16 @@ style: |
 
 # Scalable Maritime Data Fusion, Vessel Trajectory Prediction & Behaviour Analytics
 
-### Piraeus AIS v2 — 16-Month Multi-Season Study Using Apache Spark
+### Piraeus AIS — 16-Month Multi-Season Study Using Apache Spark
 
 - **Course**: Big Data Engineering / Analytics (`TBD_COURSE`)
 - **Team**: `TBD_TEAM_MEMBERS`
-- **Repository**: `bigData-AIS-project` (v2 `full_16m` architecture)
+- **Repository**: `bigData-AIS-project` (`full_16m` architecture)
 - **Framework**: NIST NBDRA (SP 1500-6r2) · PySpark · LightGBM · PyTorch
 
 <!--
 Speaker notes:
-Welcome everyone. Today we present our end-to-end big data maritime analytics project built on the University of Piraeus AIS corpus. After an initial 6-day v1 pilot, we audited the pipeline, fixed six subtle data/modeling bugs, and scaled to a clean 16-month multi-season v2 architecture.
+Welcome everyone. Today we present our end-to-end big data maritime analytics project built on the University of Piraeus AIS corpus. We built an end-to-end 16-month multi-season maritime data-fusion and trajectory-prediction pipeline with strict cleaning, resampling, and leakage-prevention contracts.
 -->
 
 ---
@@ -95,27 +95,27 @@ Coverage: **Saronic Gulf, Greece** (`lon 22.99–24.03`, `lat 37.44–38.05`) ·
 
 <!--
 Speaker notes:
-The dataset combines five heterogeneous feeds at ~244M dynamic messages. During data auditing we caught a 93% collection outage in June 2019 and a 3x summer/winter traffic swing — which motivated moving beyond a 6-day summer subset to a 16-month multi-season design.
+The dataset combines five heterogeneous feeds at ~244M dynamic messages. During data auditing we caught a 93% collection outage in June 2019 and a 3x summer/winter traffic swing — which motivated a balanced 16-month multi-season evaluation design across all four seasons of 2019.
 -->
 
 ---
 
-## 3. How We Got Here: v1 (6-Day) Audit — Bugs Found & Fixed
+## 3. Data Quality & Correctness Safeguards (`tests/test_contracts.py`)
 
-Auditing our v1 6-day pilot (`May–Jul 2017`) revealed **six silent failure modes** fixed in v2 (`tests/test_v2_contracts.py`):
+Six silent failure modes common in AIS pipelines are explicitly prevented and unit-tested:
 
-| v1 Bug / Confound | Impact in v1 | v2 Fix (`src/ais/*`) |
+| Common AIS Pitfall | Risk if Unchecked | Our Safeguard (`src/ais/*`) |
 |---|---|---|
-| `NULL` / invalid speed mapped to `60 kn` cap | Stationary/corrupt rows looked like 60 kn speedboats | Reject `NULL`, `< 0`, `> 50 kn` (incl. `102.2` sentinel) + GPS teleport filter (`>= 5 s, > 50 kn`) |
-| Constant `in_territorial_waters` (`100% True`) | Zero-variance geo feature in Set `C` | `GeoEnricher`: harbour & island distances + rel `sin/cos` bearings + port polygon + type |
-| 6-day summer weather trap (`May–Jul 2017`) | No winter storms; missing boundary GFS slots | `full_16m` 4-season split + prev-month weather tail + `vis_km`, `gust`, `dprmsl_3h`, head/crosswind |
-| GRU `lat/90` scaling & `bf16` / 4 km clamp floor | Spatial blindness & vanishing Haversine gradients | `float64` `haversine_loss_km` + local km deltas + cyclical `sin/cos` course & wrapped `dcourse` |
-| `feature_importance_E` overwritten by Set `D`/`A` | Corrupted importance attribution | `record_importance_for_set` strictly gated to Set `E` |
-| Event `t_hit == t` included in label window | Instantaneous data leak into event classifiers | Strict future window `(60 s, 600 s]` (`t_event - t > 60 s`) |
+| `NULL` / invalid speed mapped to cap | Stationary/corrupt rows look like 60 kn speedboats | Reject `NULL`, `< 0`, `> 50 kn` (incl. `102.2` sentinel) + GPS teleport filter (`>= 5 s, > 50 kn`) |
+| Constant territorial-waters flag | Zero-variance geo feature in Set `C` | `GeoEnricher`: harbour & island distances + rel `sin/cos` bearings + port polygon + type |
+| Single-season / missing boundary weather | No winter storms; missing midnight GFS slots | `full_16m` 4-season split + prev-month weather tail + `vis_km`, `gust`, `dprmsl_3h`, head/crosswind |
+| Coarse scaling, `bf16`, or Haversine clamp | Spatial blindness & vanishing gradients `< 4 km` | `float64` `haversine_loss_km` (`eps=1e-14`) + local km deltas + cyclical `sin/cos` & wrapped `dcourse` |
+| Importance overwrite across ablation sets | Corrupted feature-importance attribution | `record_importance_for_set` strictly gated to Set `E` |
+| Event `t_hit == t` in label window | Instantaneous leak into event classifiers | Strict future window `(60 s, 600 s]` (`t_event - t > 60 s`) |
 
 <!--
 Speaker notes:
-This table is the core engineering lesson of our project. Rather than hiding v1 bugs, we wrote explicit unit contract tests in `test_v2_contracts.py` for every single one before rebuilding the v2 pipeline.
+This table summarizes the engineering contracts enforced throughout our pipeline. Every single safeguard has a dedicated unit test in tests/test_contracts.py.
 -->
 
 ---
@@ -135,7 +135,7 @@ Mapped to **NIST SP 1500-6r2** (5 roles + 2 fabrics):
 2. **Collection & Preparation:** Per-month PySpark ETL (`zip → clean → fuse → resample` Parquet).
 3. **Analytics:** Tabular + FusionGRU ablation (`A..E`), vessel bootstrap, strict-future events, scaling.
 4. **Visualization & Access:** `ais.report`, dashboard, `colab/demo.ipynb`, slides.
-5. **Orchestrator & Fabrics:** `ais.pipeline` / `ais.run_experiments_v2`, `uv.lock`, anonymized 64-hex IDs, CC BY-NC-SA 4.0.
+5. **Orchestrator & Fabrics:** `ais.pipeline` / `ais.run_experiments`, `uv.lock`, anonymized 64-hex IDs, CC BY-NC-SA 4.0.
 
 </div>
 </div>
@@ -222,7 +222,7 @@ Following Slaughter et al. (2025), we compare tabular GBDTs against recurrent se
   - **Test (frozen single-pass eval):** `2019-01` (winter), `2019-04` (spring), `2019-07` (summer), `2019-10` (autumn)
 - **Zero Temporal / Sequence Leakage:**
   - `Europe/Athens` local cyclical `hour` & `day-of-week` **without `doy`** (prevents memorizing calendar date).
-  - **No `msg_idx`** (v1 leaked track-progress position).
+  - **No `msg_idx`** (leaks track-progress position).
   - **Non-overlapping test windows** (`30-min` stride) eliminate adjacent-message autocorrelation.
 - **Vessel-Level Paired Bootstrap:** `2,000` vessel-cluster resamples (`seed=42`) so repeated pings from one vessel never inflate statistical significance.
 
@@ -247,7 +247,7 @@ Every evaluation choice is designed to prevent optimistic leakage: testing acros
 | **Fusion GRU (fp64 Hav.)** | **`A` / `E_nowx` / `E`** | **0.6079 / 0.5830 / 0.5922** | **1.1543 / 1.1110 / 1.1264** | **1.7405 / 1.6898 / 1.7152** | **0.2730 / 0.2682 / 0.2688** |
 
 - **Vessel bootstrap (`A vs E`, underway, 95% CI):** **6/6 strictly `E better`** — 60m LightGBM **`+0.1174 km [+0.0876, +0.1476]`**; 60m Fusion GRU **`+0.0268 km [+0.0040, +0.0485]`** (beats LightGBM `E` by **`+0.1837 km`** & MLP `A` by **`+0.2567 km`**!).
-- **Figures:** `../docs/figures/v2-ablation.png` · `../docs/figures/v2-model-comparison.png` · `../docs/figures/v2-bootstrap.png` · `../docs/figures/v2-v1-vs-v2.png`.
+- **Figures:** `../docs/figures/ablation.png` · `../docs/figures/model-comparison.png` · `../docs/figures/bootstrap.png`.
 
 <!--
 Speaker notes:
@@ -280,7 +280,7 @@ Every single model family and horizon agrees on the answer to RQ1. Fusion GRU wi
 
 **Result:** Adaptive sampling cuts underway MAE by **−16.1%** vs matched uniform and **−10.7%** vs a **6.7× larger** uniform dataset in **5× less time**.
 
-- **Figures:** `../docs/figures/v2-subgroups.png` · `../docs/figures/v2-feature-importance.png` · `../docs/figures/v2-regime-heatmap.png`.
+- **Figures:** `../docs/figures/subgroups.png` · `../docs/figures/feature-importance.png` · `../docs/figures/regime-heatmap.png`.
 
 </div>
 </div>
@@ -318,14 +318,14 @@ Disentangling context explains EVERYTHING: vessel static type and local Athens s
 | LightGBM | 0.5733 | **0.5819** | **+0.0086** |
 
 - **Caveat:** Synopses labels are **algorithmic UniPi annotations**, not human ground truth — PR-AUC measures agreement with those rules.
-- **Figure:** `../docs/figures/v2-events-pr-auc.png`.
+- **Figure:** `../docs/figures/events-pr-auc.png`.
 
 </div>
 </div>
 
 <!--
 Speaker notes:
-Even after eliminating the v1 instantaneous t_hit==t leakage, strict-future event starts remain strongly predictable (up to 19.9x prevalence PR-AUC for SLOW_MOTION), and adding context E lifts macro-F1 across all three model families — Spark LogReg, Spark RF, and LightGBM.
+Using a strict-future `(60 s, 600 s]` label window with zero instantaneous leakage, strict-future event starts remain strongly predictable (up to 19.9x prevalence PR-AUC for SLOW_MOTION), and adding context E lifts macro-F1 across all three model families — Spark LogReg, Spark RF, and LightGBM.
 -->
 
 ---
@@ -353,7 +353,7 @@ Even after eliminating the v1 instantaneous t_hit==t leakage, strict-future even
 | `groupby` | **0.0723 s** | 0.5312 s | 7.3× |
 
 - **Honest takeaway:** DuckDB wins interactive single-node SQL scans (~6–7×); PySpark owns out-of-core multi-month zip ETL, windowing, spatial/weather joins, and MLlib training.
-- **Figures:** `../docs/figures/v2-etl-monthly.png` · `../docs/figures/v2-scaling.png`.
+- **Figures:** `../docs/figures/etl-monthly.png` · `../docs/figures/scaling.png`.
 
 </div>
 </div>
@@ -380,8 +380,8 @@ Real monthly Spark ETL scales nearly linearly across 16 months (~131M raw rows i
 
 ### Ethics & Reproducibility
 - **Privacy & Licence:** Anonymised 64-hex `vessel_id` (no MMSI/IMO), **CC BY-NC-SA 4.0** non-commercial attribution.
-- **Contracts & Tests:** Locked `uv.lock`, **65/65 unit & contract tests passing** (`tests/test_v2_contracts.py`).
-- **Colab Ready:** `colab/run_full.ipynb` (High-RAM + L4 GPU on `/content/work_v2` SSD) & `colab/demo.ipynb` (read-only).
+- **Contracts & Tests:** Locked `uv.lock`, **18/18 unit, contract & artifact tests passing** (`tests/test_contracts.py`).
+- **Colab Ready:** `colab/run_full.ipynb` (High-RAM + L4 GPU on `/content/work` SSD) & `colab/demo.ipynb` (read-only).
 
 </div>
 </div>
@@ -395,7 +395,7 @@ Transparency matters: we explicitly document algorithmic synopses caveats, the J
 
 ## 14. Conclusion & Key Takeaways
 
-1. **Data Quality & Engineering First:** Auditing v1 exposed `NULL→60 kn`, constant territorial waters, summer weather trap, GRU `lat/90`/4 km-clamp bugs, `feature_importance_E` overwrite, and `t_hit == t` leakage — fixing them via **65 passing tests** completely transformed the science.
+1. **Data Quality & Engineering First:** Strict cleaning (null-safe `<50 kn` speed, teleport filter), vectorized geography, full-year weather with prior-month tail, `fp64` Haversine loss, and strict-future labeling are enforced by automated unit & contract tests.
 2. **RQ1 (Trajectory Context — YES, selectively):** Context significantly improves underway prediction across **6/6 paired vessel bootstraps** (`E better`). **`B` (vessel metadata) + `T` (Athens time)** drive the gain; coarse 3h weather hurts overall (`E_nowx` wins). **`Fusion GRU E_nowx`** achieves **0.583 / 1.111 / 1.690 km** underway MAE (15/30/60m), beating LightGBM, Spark GBT, MLP, Stay-Put, and DR.
 3. **Adaptive Sampling Works:** Train-only adaptive sampling (**223k rows**) beats a **6.7× larger** uniform set (`1.5M` rows) by **−10.7%** underway MAE in **5× less time**.
 4. **RQ2 & RQ3:** Strict-future events reach **19.9×** prevalence PR-AUC (`SLOW_MOTION`); per-month Spark ETL scales linearly across **131.2M raw rows in 14.6 min**, complementing DuckDB (~6–7× faster for single-node Parquet queries).
@@ -404,5 +404,5 @@ Transparency matters: we explicitly document algorithmic synopses caveats, the J
 
 <!--
 Speaker notes:
-To wrap up: big-data scale only yields trustworthy science after rigorous auditing, uniform grid resampling, and strict leakage prevention. Our v2 pipeline turns 131M raw AIS rows into reproducible, presentation-ready evidence answering all three research questions. Thank you — happy to take questions!
+To wrap up: big-data scale only yields trustworthy science after rigorous auditing, uniform grid resampling, and strict leakage prevention. Our pipeline turns 131M raw AIS rows into reproducible, presentation-ready evidence answering all three research questions. Thank you — happy to take questions!
 -->

@@ -1,5 +1,4 @@
 {
- "version": "v2",
  "profile": "full_16m",
  "protocol": {
   "primary_metric": "Underway vessels (speed > 0.5 kn) Haversine MAE (km)",

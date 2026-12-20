@@ -1,4 +1,4 @@
-# Piraeus AIS v2 Modeling Summary (`full_16m`)
+# Piraeus AIS Modeling Summary (`full_16m`)
 
 Generated: 2026-12-20T15:21:48Z
 
@@ -92,9 +92,9 @@ Generated: 2026-12-20T15:21:48Z
 
 | Sampling | Train Rows | Underway MAE | All MAE | Berthed MAE |
 |---|---:|---:|---:|---:|
-| adaptive | 0 | 1.9719 | 0.2899 | 0.1824 |
-| uniform_matched | 0 | 2.3515 | 0.3065 | 0.1758 |
-| uniform_full | 0 | 2.2071 | 0.2963 | 0.1743 |
+| adaptive | 223,309 | 1.9719 | 0.2899 | 0.1824 |
+| uniform_matched | 223,309 | 2.3515 | 0.3065 | 0.1758 |
+| uniform_full | 1,500,000 | 2.2071 | 0.2963 | 0.1743 |
 
 ## 6. Vessel-Level Paired Bootstrap (Positive Delta = Context Better)
 

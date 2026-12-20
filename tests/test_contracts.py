@@ -1,4 +1,4 @@
-"""Contract tests for the v2 Piraeus AIS pipeline and modeling stack.
+"""Contract tests for the Piraeus AIS pipeline and modeling stack.
 
 These tests encode every critical bug fix and schema invariant from the v2
 implementation plan and are written before the module implementations.

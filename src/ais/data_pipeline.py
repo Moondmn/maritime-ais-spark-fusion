@@ -1,11 +1,11 @@
-"""v2 out-of-core per-month Apache Spark AIS ETL pipeline.
+"""Out-of-core per-month Apache Spark AIS ETL pipeline.
 
 Per month: extract raw CSV from year zip -> Spark cleaning (bbox, dedup,
 null-safe speed < 50 kn, empirical teleport filter < 50 kn, full 64-hex
 segment_id) -> Spark fusion (GFS weather with previous-month tail, vectorized
 harbour/island/port geography, vessel static metadata) -> Spark applyInPandas
 3-minute uniform resampling -> ZSTD Parquet under
-``data/work_v2/resampled/year=YYYY/month=MM/``.
+``data/work/resampled/year=YYYY/month=MM/``.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def _detect_time_column(csv_path: Path) -> str:
 def clean_speed_values(speed, max_valid_kn: float = 50.0) -> np.ndarray:
     """Validate AIS reported speed (kn): preserve NaN, reject <0 or >max_valid_kn.
 
-    Fixes the v1 PySpark ``F.least(NULL, 60.0) -> 60.0`` corruption bug and
+    Fixes the PySpark ``F.least(NULL, 60.0) -> 60.0`` corruption bug and
     rejects AIS 102.2/102.3 overflow sentinels by mapping them to NaN.
     """
     arr = np.asarray(speed, dtype=np.float64).copy()
@@ -107,7 +107,7 @@ def filter_teleport_mask(emp_kn, dt_s, max_kn: float = 50.0, min_dt_s: float = 5
     return ~teleport
 
 
-def get_spark_v2(app_name: str = "ais-v2-etl", master: str = "local[8]", driver_memory: str = "4g"):
+def get_spark_v2(app_name: str = "ais-etl", master: str = "local[8]", driver_memory: str = "4g"):
     """Out-of-core local Spark session tuned for 14 GB RAM / 16-thread laptop."""
     os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
     src_dir = str(ROOT / "src")
@@ -613,7 +613,7 @@ def run_v2_pipeline(profile: str = "dev_local", resume: bool = True, master: str
             prev_report = json.loads(report_path.read_text())
         except Exception:
             prev_report = {}
-    by_label = {m["label"]: m for m in prev_report.get("months_v2", []) if isinstance(m, dict) and "label" in m}
+    by_label = {m["label"]: m for m in prev_report.get("months", []) if isinstance(m, dict) and "label" in m}
 
     # Check which months actually need running
     pending = []
@@ -635,7 +635,7 @@ def run_v2_pipeline(profile: str = "dev_local", resume: bool = True, master: str
             StructField("shiptype_group", ShortType(), False),
             StructField("is_greek_flag", ByteType(), False),
         ])
-        spark = get_spark_v2("ais-v2-etl", master=master, driver_memory=driver_memory)
+        spark = get_spark_v2("ais-etl", master=master, driver_memory=driver_memory)
         try:
             static_sdf = spark.createDataFrame(static_rows, schema=static_schema).persist()
             # Keep clean Parquet for 3 representative months (for Spark vs DuckDB scaling benchmark)
@@ -678,8 +678,7 @@ def _save_v2_pipeline_report(report_path: Path, profile: str, months: list[tuple
     tot_res = sum(m["resampled_rows"] for m in ordered)
     tot_mb = round(sum(m["parquet_mb"] for m in ordered), 2)
     report = {
-        "version": "v2",
-        "profile": profile,
+                "profile": profile,
         "split": {k: [f"{y}-{m:02d}" for y, m in v] for k, v in PROFILES[profile].items()},
         "config": {
             "bbox": BBOX,
@@ -705,7 +704,7 @@ def _save_v2_pipeline_report(report_path: Path, profile: str, months: list[tuple
             "all_checks_ok": bool(ordered) and all(m["all_checks_ok"] for m in ordered),
         },
         "static_registry_unique_vessels": int(n_static),
-        "months_v2": ordered,
+        "months": ordered,
         "outage_note": "June 2019 (486,325 rows, ~93% collection shortfall) explicitly excluded from full_16m.",
         "output_base": str(WORK_V2_RESAMPLED),
         "elapsed_s": round(elapsed_s, 2),

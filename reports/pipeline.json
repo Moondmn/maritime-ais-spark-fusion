@@ -1,5 +1,4 @@
 {
-  "version": "v2",
   "profile": "full_16m",
   "split": {
     "train": [
@@ -62,7 +61,11 @@
     "all_checks_ok": true
   },
   "static_registry_unique_vessels": 6228,
-  "months_v2": [
+  "outage_note": "June 2019 (486,325 rows, ~93% collection shortfall) explicitly excluded from full_16m.",
+  "output_base": "/home/joe/Projects/bigData-AIS-project/data/work/resampled",
+  "elapsed_s": 877.24,
+  "updated_at": "2026-12-20T14:01:30+00:00",
+  "months": [
     {
       "year": 2018,
       "month": 1,
@@ -108,7 +111,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=01"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=01"
     },
     {
       "year": 2018,
@@ -155,7 +158,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=02"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=02"
     },
     {
       "year": 2018,
@@ -202,7 +205,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=03"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=03"
     },
     {
       "year": 2018,
@@ -249,7 +252,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=04"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=04"
     },
     {
       "year": 2018,
@@ -296,7 +299,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=05"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=05"
     },
     {
       "year": 2018,
@@ -343,7 +346,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=06"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=06"
     },
     {
       "year": 2018,
@@ -390,7 +393,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=07"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=07"
     },
     {
       "year": 2018,
@@ -437,7 +440,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=08"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=08"
     },
     {
       "year": 2018,
@@ -484,7 +487,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=09"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=09"
     },
     {
       "year": 2018,
@@ -531,7 +534,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=10"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=10"
     },
     {
       "year": 2018,
@@ -578,7 +581,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=11"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=11"
     },
     {
       "year": 2018,
@@ -625,7 +628,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=12"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2018/month=12"
     },
     {
       "year": 2019,
@@ -672,7 +675,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=01"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2019/month=01"
     },
     {
       "year": 2019,
@@ -719,7 +722,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=04"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2019/month=04"
     },
     {
       "year": 2019,
@@ -766,7 +769,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=07"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2019/month=07"
     },
     {
       "year": 2019,
@@ -813,11 +816,7 @@
         "geo_non_constant": true
       },
       "all_checks_ok": true,
-      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=10"
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work/resampled/year=2019/month=10"
     }
-  ],
-  "outage_note": "June 2019 (486,325 rows, ~93% collection shortfall) explicitly excluded from full_16m.",
-  "output_base": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled",
-  "elapsed_s": 877.24,
-  "updated_at": "2026-12-20T14:01:30+00:00"
+  ]
 }

@@ -23,9 +23,9 @@ Big Data course project built on the **University of Piraeus AIS Dataset** (Saro
 
 ```text
 ├── src/ais/
-│   ├── config.py              # Frozen v2 schemas, profiles (dev_local, full_16m), feature sets A..E
+│   ├── config.py              # Frozen schemas, profiles (dev_local, full_16m), feature sets A..E
 │   ├── data_pipeline.py       # Out-of-core per-month Spark ETL (extract -> clean -> fuse -> resample)
-│   ├── pipeline.py            # CLI orchestrator for v2 Spark ETL -> reports/pipeline.json
+│   ├── pipeline.py            # CLI orchestrator for Spark ETL -> reports/pipeline.json
 │   ├── geo_features.py        # Vectorized harbour (21), island (60), and Piraeus port spatial enrichment
 │   ├── weather.py             # Cross-month backward-only GFS loader + headwind/crosswind projection
 │   ├── resample.py            # Uniform 3-min UTC grid resampler + training-only adaptive sampler
@@ -34,29 +34,28 @@ Big Data course project built on the **University of Piraeus AIS Dataset** (Saro
 │   ├── models_sequence.py     # Pure-fp32 FusionGRU + MLPControl with fp64 Haversine loss
 │   ├── events.py              # Strict-future (t+60s, t+600s] movement-event classification
 │   ├── scaling.py             # Real per-month Spark ETL scaling + Spark SQL vs DuckDB benchmark
-│   ├── run_experiments_v2.py  # Unified v2 experiment CLI -> reports/*.json + reports/model-summary.md
-│   ├── report_v2.py           # Slide-ready figures (docs/figures/v2-*.png), docs/report.md, dashboard.html
-│   └── report.py              # CLI wrapper delegating to ais.report_v2
+│   ├── run_experiments.py  # Unified experiment CLI -> reports/*.json + reports/model-summary.md
+│   ├── report.py           # Slide-ready figures (docs/figures/*.png), docs/report.md, dashboard.html
+│   └── report.py              # Slide-ready figures (docs/figures/*.png), docs/report.md, dashboard.html
 ├── colab/
 │   ├── setup.ipynb / .py      # Google Colab environment & GPU/Spark verification
-│   ├── run_full.ipynb / .py   # End-to-end v2 runner on Colab (GPU + Drive sync)
+│   ├── run_full.ipynb / .py   # End-to-end runner on Colab (GPU + Drive sync)
 │   └── demo.ipynb / .py       # Zero-compute presentation demo reading frozen reports & figures
 ├── slides/
 │   └── presentation.md        # 15-slide Marp presentation deck with speaker notes
 ├── docs/
-│   ├── report.md              # Generated v2 technical report
+│   ├── report.md              # Generated technical report
 │   ├── dashboard.html         # Generated standalone HTML dashboard
-│   └── figures/               # 10 v2 PNG figures + NIST architecture diagram
+│   └── figures/               # 9 PNG figures + NIST architecture diagram
 ├── reports/
 │   ├── pipeline.json          # Frozen 16-month ETL audit & timings
 │   ├── metrics_trajectory.json# Frozen RQ1 ablation, bootstrap, subgroups, regime matrix
 │   ├── events.json            # Frozen RQ2 strict-future event metrics
 │   ├── scaling.json           # Frozen RQ3 Spark ETL & Spark-vs-DuckDB timings
-│   ├── model-summary.md       # Frozen compact Markdown summary
-│   └── v1_6day/               # Historical v1 6-day pilot metrics (used for v1-vs-v2 comparison)
+│   └── model-summary.md       # Frozen compact Markdown summary
 └── tests/
-    ├── test_v2_contracts.py          # 11 contract tests (cleaning, geo, weather, resample, loss, events)
-    └── test_v2_metrics_and_report.py # Metrics, bootstrap, fill rules, and frozen artifact verification
+    ├── test_contracts.py          # 11 contract tests (cleaning, geo, weather, resample, loss, events)
+    └── test_metrics_and_report.py # Metrics, bootstrap, fill rules, and frozen artifact verification
 ```
 
 ---
@@ -70,10 +69,10 @@ uv sync
 # 2. Run out-of-core per-month Spark ETL (requires Zenodo raw zips under data/raw/)
 PYTHONPATH=src uv run python -m ais.pipeline --profile full_16m --resume
 
-# 3. Run all v2 experiments (baselines, LightGBM, Spark GBT, FusionGRU, MLP, bootstrap, events, scaling)
-PYTHONPATH=src uv run python -m ais.run_experiments_v2 --profile full_16m --stage all
+# 3. Run all experiments (baselines, LightGBM, Spark GBT, FusionGRU, MLP, bootstrap, events, scaling)
+PYTHONPATH=src uv run python -m ais.run_experiments --profile full_16m --stage all
 
-# 4. Regenerate docs/figures/v2-*.png, docs/report.md, and docs/dashboard.html
+# 4. Regenerate docs/figures/*.png, docs/report.md, and docs/dashboard.html
 PYTHONPATH=src uv run python -m ais.report
 
 # 5. Run unit & contract tests

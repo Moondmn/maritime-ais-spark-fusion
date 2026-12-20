@@ -13,9 +13,9 @@
 # ---
 
 # %% [markdown]
-# # Colab Bootstrap (v2) — Piraeus AIS Big-Data Project
+# # Colab Bootstrap — Piraeus AIS Big-Data Project
 #
-# Prepares a fresh Google Colab (or local) runtime for the v2 Piraeus AIS
+# Prepares a fresh Google Colab (or local) runtime for the Piraeus AIS
 # pipeline (`full_16m` profile) and modeling stack:
 #
 # 1. Clones or updates the repository checkout.
@@ -25,11 +25,11 @@
 #    `plotly`, `scikit-learn`, `jupytext`, `ipykernel`), reusing Colab's CUDA
 #    PyTorch build.
 # 3. Mounts Google Drive and configures **fast local SSD scratch**
-#    (`/content/work_v2`) linked at `data/work_v2` so Spark ETL and model
+#    (`/content/work`) linked at `data/work` so Spark ETL and model
 #    training never hammer slow Drive FUSE directly.
 # 4. Supports two modes via `RUN_ETL`:
 #    - `RUN_ETL=0` (default): copies prebuilt compact `resampled/` Parquet from
-#      `DRIVE_ROOT/data/work_v2/resampled/` into `/content/work_v2/resampled/`.
+#      `DRIVE_ROOT/data/work/resampled/` into `/content/work/resampled/`.
 #    - `RUN_ETL=1` (fallback): stages raw Zenodo archives (`data/raw/*.zip`,
 #      from Drive or Zenodo record 6323416 with MD5 verification) so the full
 #      Spark ETL can run on Colab.
@@ -62,7 +62,7 @@ REPO_DIR = Path(os.environ.get("REPO_DIR", "/content/bigData-AIS-project"))
 BRANCH = os.environ.get("BRANCH", "main")
 PRIVATE_REPO = os.environ.get("PRIVATE_REPO", "0") == "1"
 DRIVE_ROOT = Path(os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive/bigData-AIS"))
-LOCAL_WORK_V2 = Path(os.environ.get("LOCAL_WORK_V2", "/content/work_v2"))
+LOCAL_WORK = Path(os.environ.get("LOCAL_WORK", "/content/work"))
 RUN_ETL = os.environ.get("RUN_ETL", "0") == "1"
 ZENODO_RECORD = "6323416"
 
@@ -161,43 +161,43 @@ else:
     print("local: dependencies come from uv.lock (`uv sync`)")
 
 # %% [markdown]
-# ## 3. Mount Drive & configure fast local SSD scratch (`/content/work_v2`)
+# ## 3. Mount Drive & configure fast local SSD scratch (`/content/work`)
 #
 # All Spark ETL reads/writes and model training run against local SSD
-# (`/content/work_v2`, symlinked at `data/work_v2`) rather than Drive FUSE.
+# (`/content/work`, symlinked at `data/work`) rather than Drive FUSE.
 # With `RUN_ETL=0` (default), compact prebuilt `resampled/` Parquet files are
-# copied once from `DRIVE_ROOT/data/work_v2/resampled/` into `/content/work_v2/resampled/`.
+# copied once from `DRIVE_ROOT/data/work/resampled/` into `/content/work/resampled/`.
 
 # %%
 if IS_COLAB:
     if drive is not None and not Path("/content/drive/MyDrive").exists():
         drive.mount("/content/drive", force_remount=False)
 
-    LOCAL_WORK_V2.mkdir(parents=True, exist_ok=True)
-    (LOCAL_WORK_V2 / "resampled").mkdir(parents=True, exist_ok=True)
+    LOCAL_WORK.mkdir(parents=True, exist_ok=True)
+    (LOCAL_WORK / "resampled").mkdir(parents=True, exist_ok=True)
 
-    repo_work_v2 = ROOT / "data" / "work_v2"
-    repo_work_v2.parent.mkdir(parents=True, exist_ok=True)
-    if repo_work_v2.is_symlink():
-        if repo_work_v2.resolve() != LOCAL_WORK_V2.resolve():
-            repo_work_v2.unlink()
-            repo_work_v2.symlink_to(LOCAL_WORK_V2)
-    elif repo_work_v2.exists():
+    repo_work = ROOT / "data" / "work"
+    repo_work.parent.mkdir(parents=True, exist_ok=True)
+    if repo_work.is_symlink():
+        if repo_work.resolve() != LOCAL_WORK.resolve():
+            repo_work.unlink()
+            repo_work.symlink_to(LOCAL_WORK)
+    elif repo_work.exists():
         # Preserve any existing local files if non-empty, otherwise replace with symlink
-        if not any(repo_work_v2.iterdir()):
-            repo_work_v2.rmdir()
-            repo_work_v2.symlink_to(LOCAL_WORK_V2)
+        if not any(repo_work.iterdir()):
+            repo_work.rmdir()
+            repo_work.symlink_to(LOCAL_WORK)
         else:
-            print(f"note: {repo_work_v2} is a non-empty directory; using it directly")
+            print(f"note: {repo_work} is a non-empty directory; using it directly")
     else:
-        repo_work_v2.symlink_to(LOCAL_WORK_V2)
+        repo_work.symlink_to(LOCAL_WORK)
 
     print("AIS_ROOT     =", os.environ["AIS_ROOT"])
     print("DRIVE_ROOT   =", DRIVE_ROOT, "exists =", DRIVE_ROOT.exists())
-    print("LOCAL_WORK_V2=", LOCAL_WORK_V2, "-> data/work_v2")
+    print("LOCAL_WORK   =", LOCAL_WORK, "-> data/work")
 
-    drive_resampled = DRIVE_ROOT / "data" / "work_v2" / "resampled"
-    local_resampled = LOCAL_WORK_V2 / "resampled"
+    drive_resampled = DRIVE_ROOT / "data" / "work" / "resampled"
+    local_resampled = LOCAL_WORK / "resampled"
     local_has_parquet = any(local_resampled.rglob("*.parquet"))
 
     if not RUN_ETL:
@@ -215,7 +215,7 @@ if IS_COLAB:
                 "Upload resampled/ to Drive or set RUN_ETL=1."
             )
 else:
-    local_resampled = ROOT / "data" / "work_v2" / "resampled"
+    local_resampled = ROOT / "data" / "work" / "resampled"
     print("AIS_ROOT     =", os.environ["AIS_ROOT"])
     print("local resampled exists:", local_resampled.exists())
 
@@ -347,11 +347,11 @@ missing = [n for n in EXPECTED_REPORTS if not (REPORTS / n).exists()]
 print("reports present:", present)
 print("reports missing:", missing or "none")
 
-n_res, mb_res = dir_stats(ROOT / "data" / "work_v2" / "resampled")
-print(f"data/work_v2/resampled: {n_res} files ({mb_res:.1f} MB)")
+n_res, mb_res = dir_stats(ROOT / "data" / "work" / "resampled")
+print(f"data/work/resampled: {n_res} files ({mb_res:.1f} MB)")
 
-print("\nNext steps (v2 full_16m):")
+print("\nNext steps (full_16m):")
 print("  full runner : colab/run_full.ipynb")
 print("  pipeline    : PYTHONPATH=src python -m ais.pipeline --profile full_16m --stage all --resume")
-print("  experiments : PYTHONPATH=src python -m ais.run_experiments_v2 --profile full_16m --stage all")
+print("  experiments : PYTHONPATH=src python -m ais.run_experiments_--profile full_16m --stage all")
 print("  report      : PYTHONPATH=src python -m ais.report")

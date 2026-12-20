@@ -1,4 +1,4 @@
-"""v2 unit & artifact tests for metrics, bootstrap, fill rules, and frozen reports."""
+"""Unit & artifact tests for metrics, bootstrap, fill rules, and frozen reports."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ class TestV2Metrics(unittest.TestCase):
 
 
 class TestV2FrozenArtifacts(unittest.TestCase):
-    def test_frozen_reports_exist_and_are_v2(self):
+    def test_frozen_reports_exist(self):
         reports = C.REPORTS
         for name in ("pipeline.json", "metrics_trajectory.json", "events.json", "scaling.json"):
             p = reports / name
@@ -79,26 +79,24 @@ class TestV2FrozenArtifacts(unittest.TestCase):
         self.assertTrue(pipe.get("totals", {}).get("all_checks_ok"))
 
         traj = json.loads((reports / "metrics_trajectory.json").read_text())
-        self.assertEqual(traj.get("version"), "v2")
         self.assertEqual(traj.get("profile"), "full_16m")
         self.assertGreaterEqual(len(traj.get("ablation", {}).get("lightgbm", [])), 21)
         self.assertGreaterEqual(len(traj.get("dl", [])), 21)
         self.assertGreaterEqual(len(traj.get("bootstrap", [])), 6)
 
-    def test_expected_v2_figures_exist(self):
+    def test_expected_figures_exist(self):
         figs = C.ROOT / "docs" / "figures"
         expected = [
             "architecture-nist.png",
-            "v2-etl-monthly.png",
-            "v2-ablation.png",
-            "v2-model-comparison.png",
-            "v2-feature-importance.png",
-            "v2-bootstrap.png",
-            "v2-subgroups.png",
-            "v2-regime-heatmap.png",
-            "v2-events-pr-auc.png",
-            "v2-scaling.png",
-            "v2-v1-vs-v2.png",
+            "etl-monthly.png",
+            "ablation.png",
+            "model-comparison.png",
+            "feature-importance.png",
+            "bootstrap.png",
+            "subgroups.png",
+            "regime-heatmap.png",
+            "events-pr-auc.png",
+            "scaling.png",
         ]
         for fname in expected:
             self.assertTrue((figs / fname).is_file(), f"missing figure {fname}")

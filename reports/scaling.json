@@ -1,5 +1,4 @@
 {
- "version": "v2",
  "workload": "Parquet scan on clean AIS messages: count (full scan), filter (COUNT(*) WHERE speed > 5.0 AND lat > 37.8) and groupby (vessel_id, month -> COUNT(*), AVG(speed)). Same SQL semantics in DuckDB and Spark SQL; wall time includes execution and result collection.",
  "etl_monthly_scaling": [
   {

@@ -117,7 +117,7 @@ SETS["E"] = SETS["A"] + SETS["B"] + SETS["C"] + SETS["D"]
 
 
 def set_features(name: str) -> list[str]:
-    """Return the ordered feature list for legacy v1 ablation set ``name``."""
+    """Return the ordered feature list for ablation set ``name``."""
     key = str(name).strip().upper()
     if key == "A" or key == "E":
         return list(SETS[key])
@@ -127,9 +127,9 @@ def set_features(name: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# v2 Multi-Season / Multi-Year Architecture Contracts
+# Multi-Season / Multi-Year Architecture Contracts
 # ---------------------------------------------------------------------------
-WORK_V2 = DATA / "work_v2"
+WORK_V2 = DATA / "work"
 WORK_V2_CLEAN = WORK_V2 / "clean"
 WORK_V2_RESAMPLED = WORK_V2 / "resampled"
 WORK_V2_SCALING = WORK_V2 / "scaling"
@@ -187,7 +187,7 @@ SHIPTYPE_GROUP_NAMES: dict[int, str] = {
 HARBOUR_TYPE_MAP: dict[str, int] = {"Port": 0, "Marine": 1, "Canal": 2}
 HARBOUR_TYPE_NAMES: dict[int, str] = {0: "Port", 1: "Marine", 2: "Canal", -1: "unknown"}
 
-# Canonical, non-confounded v2 feature groups (NO doy, NO msg_idx, NO constant cols)
+# Canonical, non-confounded feature groups (NO doy, NO msg_idx, NO constant cols)
 SETS_V2: dict[str, list[str]] = {
     "A": [
         "lat", "lon", "speed", "emp_speed_kn",
@@ -214,7 +214,7 @@ CATEGORICAL_COLS_V2: list[str] = ["shiptype_group", "nearest_harbour_type"]
 
 
 def set_features_v2(name: str) -> list[str]:
-    """Return ordered feature list for v2 additive ablation set ``name``.
+    """Return ordered feature list for additive ablation set ``name``.
 
     * ``A``      : pure AIS kinematics (14)
     * ``A_T``    : A + local Europe/Athens cyclical time (18)
@@ -251,7 +251,7 @@ def set_features_v2(name: str) -> list[str]:
             + list(SETS_V2["D"])
         )
     raise KeyError(
-        f"unknown v2 feature set {name!r}; expected one of {FEATURE_SET_NAMES_V2}"
+        f"unknown feature set {name!r}; expected one of {FEATURE_SET_NAMES_V2}"
     )
 
 
@@ -284,7 +284,7 @@ def map_shiptype_group(code) -> int:
     return 9
 
 
-# Frozen Parquet schema contracts for v2 inter-module safety
+# Frozen Parquet schema contracts for inter-module safety
 FUSED_V2_COLUMNS: list[str] = [
     "t", "vessel_id", "segment_id", "year", "month",
     "lat", "lon", "speed", "course", "heading",

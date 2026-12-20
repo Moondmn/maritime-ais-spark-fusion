@@ -1,4 +1,4 @@
-"""v2 tabular trajectory models: baselines, LightGBM L1, Spark MLlib GBT,
+"""Tabular trajectory models: baselines, LightGBM L1, Spark MLlib GBT,
 and controlled adaptive-vs-uniform sampling ablation.
 """
 
@@ -103,7 +103,7 @@ def record_importance_for_set(
     set_name: str,
     importance: Mapping[str, float],
 ) -> None:
-    """Only record feature importances when set_name == \x27E\x27 (fixes v1 overwrite bug)."""
+    """Only record feature importances when set_name == \x27E\x27 (prevents overwrite by other sets)."""
     if str(set_name).strip().upper() == "E":
         store[horizon] = dict(importance)
 
@@ -133,7 +133,7 @@ def load_predictions(predictions_dir: str | Path, tag: str, horizon: str,
     return pd.read_parquet(path)
 
 
-# ------------------------------------------------------------------ v2 models
+# ------------------------------------------------------------------ models
 
 
 def _call_adaptive_sample_train(df: pd.DataFrame, seed: int = SEED) -> pd.DataFrame:
@@ -253,11 +253,11 @@ def load_resampled_split(
     max_train_rows: int | None = None,
     seed: int = SEED,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    """Load v2 resampled partitions for ``profile``, sample splits, and fit train-only fills."""
+    """Load resampled partitions for ``profile``, sample splits, and fit train-only fills."""
     if profile not in PROFILES:
         raise KeyError(f"unknown profile {profile!r}; expected one of {list(PROFILES)}")
     resampled_dir = (
-        Path(root) / "data/work_v2/resampled"
+        Path(root) / "data/work/resampled"
         if root is not None
         else WORK_V2_RESAMPLED
     )
@@ -321,7 +321,7 @@ def save_predictions_v2(
     set_name: str,
     predictions_dir: str | Path,
 ) -> Path:
-    """Atomically save v2 prediction table with canonical metadata and error columns."""
+    """Atomically save prediction table with canonical metadata and error columns."""
     out = Path(predictions_dir) / f"{tag}_{horizon}_{set_name}.parquet"
     out.parent.mkdir(parents=True, exist_ok=True)
     keep = [c for c in PRED_COLS_V2 if c in preds.columns]
@@ -336,7 +336,7 @@ def run_baselines_v2(
     horizon: str,
     minutes: int,
 ) -> list[dict[str, Any]]:
-    """Stay-Put and Fixed Dead-Reckoning baselines on identical v2 test windows."""
+    """Stay-Put and Fixed Dead-Reckoning baselines on identical test windows."""
     rows: list[dict[str, Any]] = []
     fut_lat = test_df[f"{horizon}_lat"].to_numpy(dtype=np.float64)
     fut_lon = test_df[f"{horizon}_lon"].to_numpy(dtype=np.float64)
@@ -369,7 +369,7 @@ def _prepare_lgbm_v2_features(
     df: pd.DataFrame,
     features: Sequence[str],
 ) -> tuple[pd.DataFrame, list[str]]:
-    """Prepare DataFrame for LightGBM v2 with native categorical columns."""
+    """Prepare DataFrame for LightGBM with native categorical columns."""
     cat_cols = [c for c in CATEGORICAL_COLS_V2 if c in features]
     out = pd.DataFrame(index=df.index)
     for col in features:
@@ -452,7 +452,7 @@ def run_lightgbm_v2(
     tag: str = "lgb_v2",
     seed: int = SEED,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, float]]]:
-    """Train and evaluate v2 LightGBM L1 models with native categoricals across sets."""
+    """Train and evaluate LightGBM L1 models with native categoricals across sets."""
     feature_sets = get_feature_sets_v2()
     rows: list[dict[str, Any]] = []
     importances_e: dict[str, dict[str, float]] = {}
@@ -578,7 +578,7 @@ def _spark_gbt_predict_v2(
                 )
                 out = pd.read_parquet(pred_dir).sort_values("row_id")
                 if not np.array_equal(out["row_id"].to_numpy(dtype=np.int64), expected_ids):
-                    raise RuntimeError("Spark v2 prediction row_id alignment failed")
+                    raise RuntimeError("Spark prediction row_id alignment failed")
                 preds.append(out["prediction"].to_numpy(dtype=np.float64))
                 del model, out
         finally:
@@ -601,7 +601,7 @@ def run_spark_gbt_v2(
     cap_test: int | None = None,
     seed: int = SEED,
 ) -> list[dict[str, Any]]:
-    """Run Spark MLlib GBTRegressor (lossType='absolute') on v2 sets A and E."""
+    """Run Spark MLlib GBTRegressor (lossType='absolute') on sets A and E."""
     p = {**SPARK_GBT_V2_PARAMS, **(dict(params) if params is not None else {})}
     p["seed"] = int(p.get("seed", seed))
     feature_sets = get_feature_sets_v2()
@@ -610,7 +610,7 @@ def run_spark_gbt_v2(
     set_list = [s for s in sets if s in allowed]
     if len(set_list) != len(list(sets)):
         invalid = [s for s in sets if s not in allowed]
-        raise ValueError(f"Spark v2 only supports sets ('A', 'E'), got {invalid}")
+        raise ValueError(f"Spark GBT only supports sets ('A', 'E'), got {invalid}")
 
     tr_capped = cap_rows(train_df, cap_train, seed=seed)
     te_capped = cap_rows(test_df, cap_test, seed=seed)

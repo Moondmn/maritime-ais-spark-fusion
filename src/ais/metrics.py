@@ -552,18 +552,18 @@ def r4(x: float) -> float:
     return round(float(x), 4)
 
 
-# ------------------------------------------------------------------ v2 helpers
+# ------------------------------------------------------------------ helpers
 
 
 def get_feature_sets_v2() -> dict[str, list[str]]:
-    """Return the v2 additive feature-set mapping (A, A_T, B, C, D, E_nowx, E)."""
+    """Return the additive feature-set mapping (A, A_T, B, C, D, E_nowx, E)."""
     from ais.config import FEATURE_SET_NAMES_V2, set_features_v2
 
     return {k: list(set_features_v2(k)) for k in FEATURE_SET_NAMES_V2}
 
 
 def all_feature_columns_v2() -> list[str]:
-    """Union of all feature columns across v2 sets, order preserved."""
+    """Union of all feature columns across feature sets, order preserved."""
     sets = get_feature_sets_v2()
     return list(dict.fromkeys(c for k in sets for c in sets[k]))
 
@@ -581,7 +581,7 @@ def apply_fill_rules_v2(
     feature_cols: Sequence[str] | None = None,
     train_mask: Sequence[bool] | np.ndarray | pd.Series | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Fill missing v2 feature values using medians fitted strictly on ``train_mask``.
+    """Fill missing feature values using medians fitted strictly on ``train_mask``.
 
     Rules:
     * ``shiptype_group`` missing -> ``0`` (``int16``)
@@ -645,7 +645,7 @@ def apply_fitted_fill_rules_v2(
     medians: Mapping[str, float],
     feature_cols: Sequence[str] | None = None,
 ) -> pd.DataFrame:
-    """Apply previously fitted v2 fill medians and categorical sentinels to ``df``."""
+    """Apply previously fitted fill medians and categorical sentinels to ``df``."""
     cols = list(feature_cols) if feature_cols is not None else all_feature_columns_v2()
     out = df.copy()
     for col_name, (sentinel, dtype) in _V2_SPECIAL_FILLS.items():
@@ -752,7 +752,7 @@ def subgroup_table_v2(
     seen_vessels: Iterable[Any] | None = None,
     min_n: int = 200,
 ) -> list[dict[str, Any]]:
-    """v2 A-vs-E error by operational, geographic, weather, seasonal, and vessel subgroups."""
+    """A-vs-E error by operational, geographic, weather, seasonal, and vessel subgroups."""
     from ais.config import SHIPTYPE_GROUP_NAMES
 
     ea = np.asarray(err_a, dtype=np.float64)

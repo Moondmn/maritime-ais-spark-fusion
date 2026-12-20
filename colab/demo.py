@@ -13,12 +13,11 @@
 # ---
 
 # %% [markdown]
-# # Presentation Demo (v2) — Piraeus AIS Trajectory Prediction & Behaviour Analytics
+# # Presentation Demo  — Piraeus AIS Trajectory Prediction & Behaviour Analytics
 #
 # **Read-only presentation notebook.** Reads ONLY frozen artifacts from
 # `reports/` (`pipeline.json`, `metrics_trajectory.json`, `events.json`,
-# `anomalies.json`, `scaling.json`, `model-summary.md`, plus `reports/v1_6day/`
-# when present) and figures in `docs/figures/`. Nothing is trained or recomputed.
+# `anomalies.json`, `scaling.json`, `model-summary.md`) and figures in `docs/figures/`. Nothing is trained or recomputed.
 
 # %%
 import json
@@ -42,7 +41,6 @@ def find_root() -> Path:
 
 ROOT = find_root()
 REPORTS = ROOT / "reports"
-V1_REPORTS = REPORTS / "v1_6day"
 FIGURES = ROOT / "docs" / "figures"
 
 
@@ -114,67 +112,24 @@ traj = load_json(REPORTS / "metrics_trajectory.json")
 events = load_json(REPORTS / "events.json")
 scaling = load_json(REPORTS / "scaling.json")
 
-v1_pipeline = load_json(V1_REPORTS / "pipeline.json")
-v1_traj = load_json(V1_REPORTS / "metrics_trajectory.json")
 
 # %% [markdown]
-# ## 1. v1 (6-Day) vs v2 (16-Month) Summary
-#
-# v2 audits and fixes the silent failure modes discovered in the v1 6-day pilot
-# before scaling to the 16-month multi-season corpus (`full_16m`).
+# ## 1. Pipeline & Experiment Summary (`full_16m`)
 
 # %%
-v1_rows = (v1_pipeline or {}).get("rows", {}).get("clean", "1,427,200 (6 days)")
-v2_rows = (pipeline or {}).get("rows", {}).get("resampled") or (pipeline or {}).get("rows", {}).get("clean") or "pending (full_16m)"
-
-v1_vs_v2 = [
-    {
-        "Dimension": "Temporal scope",
-        "v1 (6-day pilot)": "6 days in May-Jul 2017 (summer only)",
-        "v2 (full_16m)": "16 months across 2018-2019 (Train 2018-01..10, Val 2018-11..12, Test 2019-01/04/07/10)",
-    },
-    {
-        "Dimension": "Cleaned/resampled rows",
-        "v1 (6-day pilot)": str(v1_rows),
-        "v2 (full_16m)": str(v2_rows),
-    },
-    {
-        "Dimension": "Speed & teleport cleaning",
-        "v1 (6-day pilot)": "NULL/invalid speed mapped to 60 kn cap; no teleport filter",
-        "v2 (full_16m)": "Reject NULL/negative/>50 kn (incl. 102.2 sentinel); empirical GPS teleport filter (>50 kn)",
-    },
-    {
-        "Dimension": "Time grid & history",
-        "v1 (6-day pilot)": "Irregular raw message intervals; fixed step count != fixed time",
-        "v2 (full_16m)": "Uniform 3-min UTC grid (180 s), circular course interp, max 10-min gap, 30-min history",
-    },
-    {
-        "Dimension": "Sampling & leakage guards",
-        "v1 (6-day pilot)": "msg_idx in features; overlapping test rows",
-        "v2 (full_16m)": "No msg_idx/doy; Europe/Athens cyclical time; train-only adaptive vs non-overlapping 30-min test",
-    },
-    {
-        "Dimension": "Geography (Set C)",
-        "v1 (6-day pilot)": "harbour distance + constant in_territorial_waters (100% True)",
-        "v2 (full_16m)": "Harbour/island distances + relative sin/cos bearings + harbour type + in_piraeus_port",
-    },
-    {
-        "Dimension": "Weather (Set D)",
-        "v1 (6-day pilot)": "Summer-only GFS; month-boundary gaps",
-        "v2 (full_16m)": "4-season GFS + prev-month tail + vis_km, gust, dprmsl_3h, headwind_ms, crosswind_ms",
-    },
-    {
-        "Dimension": "Sequence DL & Events",
-        "v1 (6-day pilot)": "lat/90 scaling, bf16/4 km clamp; event window included t_hit == t",
-        "v2 (full_16m)": "fp64 Haversine loss, local km deltas; strict future event window (60 s, 600 s]",
-    },
-]
-show_table(v1_vs_v2)
-
-if v1_traj and traj:
-    v1_proto = (v1_traj.get("protocol") or {}).get("data_source", "v1_6day")
-    v2_proto = (traj.get("protocol") or {}).get("profile") or (traj.get("protocol") or {}).get("data_source", "v2")
-    print(f"Loaded trajectories: v1={v1_proto} | v2={v2_proto}")
+if pipeline:
+    tot = pipeline.get("totals") or {}
+    show_table([
+        ("Profile", pipeline.get("profile", "full_16m")),
+        ("Months completed", f"{pipeline.get('months_completed', 0)}/{pipeline.get('months_expected', 0)}"),
+        ("Raw AIS rows", f"{tot.get('raw_rows', 0):,}"),
+        ("Cleaned rows", f"{tot.get('clean_rows', 0):,}"),
+        ("3-min resampled rows", f"{tot.get('resampled_rows', 0):,}"),
+        ("Compression vs raw", f"{tot.get('compression_vs_raw', 0)}x ({tot.get('parquet_mb', 0)} MB ZSTD Parquet)"),
+        ("All ETL checks OK", str(tot.get("all_checks_ok", False))),
+    ], ["Metric", "Value"])
+else:
+    display(Markdown("_`reports/pipeline.json` pending._"))
 
 # %% [markdown]
 # ## 2. NIST NBDRA Architecture
@@ -189,10 +144,10 @@ roles = [
     ("Application: Analytics", "A..E_nowx/E ablation, LightGBM/Spark GBT/FusionGRU, vessel bootstrap, strict-future events, scaling"),
     ("Application: Visualization", "ais.report figures, docs/report.md, docs/dashboard.html, colab/demo.ipynb, slides"),
     ("Framework Provider", "JDK 17 / PySpark, LightGBM, PyTorch (fp64 Haversine on GPU), DuckDB"),
-    ("System Orchestrator", "ais.pipeline / ais.run_experiments_v2 / ais.report, config.py contracts, leakage guards"),
-    ("Mgmt & Security fabrics", "uv.lock, test_v2_contracts.py, anonymised 64-hex vessel_id, CC BY-NC-SA 4.0"),
+    ("System Orchestrator", "ais.pipeline / ais.run_experiments / ais.report, config.py contracts, leakage guards"),
+    ("Mgmt & Security fabrics", "uv.lock, test_contracts.py, anonymised 64-hex vessel_id, CC BY-NC-SA 4.0"),
 ]
-show_table(roles, ["NBDRA Role", "v2 Instantiation"])
+show_table(roles, ["NBDRA Role", "Instantiation"])
 
 # %% [markdown]
 # ## 3. Data & Spark ETL Pipeline (`pipeline.json`)
@@ -210,7 +165,7 @@ if pipeline:
 else:
     display(Markdown("_`reports/pipeline.json` pending._"))
 
-show_figure("v2-etl-monthly.png", width=800)
+show_figure("etl-monthly.png", width=800)
 
 # %% [markdown]
 # ## 4. RQ1 — Trajectory Ablation (`A..E_nowx`, `E`) & Baselines
@@ -252,13 +207,12 @@ else:
     display(Markdown("_`reports/metrics_trajectory.json` pending._"))
 
 for fig_name in [
-    "v2-v1-vs-v2.png",
-    "v2-ablation.png",
-    "v2-model-comparison.png",
-    "v2-feature-importance.png",
-    "v2-bootstrap.png",
-    "v2-subgroups.png",
-    "v2-regime-heatmap.png",
+    "ablation.png",
+    "model-comparison.png",
+    "feature-importance.png",
+    "bootstrap.png",
+    "subgroups.png",
+    "regime-heatmap.png",
 ]:
     show_figure(fig_name, width=800)
 
@@ -320,7 +274,7 @@ if events:
 else:
     display(Markdown("_`reports/events.json` pending._"))
 
-show_figure("v2-events-pr-auc.png", width=800)
+show_figure("events-pr-auc.png", width=800)
 
 # %% [markdown]
 # ## 8. RQ3 — Big-Data Scalability (`scaling.json`)
@@ -338,7 +292,7 @@ if scaling:
 else:
     display(Markdown("_`reports/scaling.json` pending._"))
 
-show_figure("v2-scaling.png", width=800)
+show_figure("scaling.png", width=800)
 
 # %% [markdown]
 # ## 9. Frozen Model Summary (`reports/model-summary.md`)

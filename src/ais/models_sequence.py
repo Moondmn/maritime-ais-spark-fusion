@@ -1,4 +1,4 @@
-"""v2 pure-fp32 sequence models: Slaughter-style FusionGRU + single-step MLPControl
+"""Pure-fp32 sequence models: Slaughter-style FusionGRU + single-step MLPControl
 trained directly with fp64 Haversine distance loss on uniform 3-min windows.
 """
 
@@ -77,7 +77,7 @@ def reconstruct_position_torch(dr_lat, dr_lon, res_north_km, res_east_km, ref_la
 
 
 def split_feature_groups_v2(set_name: str) -> dict[str, Any]:
-    """Split a v2 feature set into dynamic sequence vs static/context branches.
+    """Split a feature set into dynamic sequence vs static/context branches.
 
     * Dynamic branch (fed to GRU over 10 x 3-min steps): Set A kinematics
       (+ local Europe/Athens cyclical Set T when T is in the feature set).
@@ -122,7 +122,7 @@ def build_fusion_model_v2(
     n_harb_classes: int = 4,
     harb_emb_dim: int = 3,
 ):
-    """Build v2 FusionGRU (Slaughter et al. §2.3) or single-step MLPControl."""
+    """Build FusionGRU (Slaughter et al. §2.3) or single-step MLPControl."""
     import torch
     import torch.nn as nn
 
@@ -227,11 +227,11 @@ def build_fusion_model_v2(
 
         return MLPControl()
 
-    raise ValueError(f"unknown v2 DL kind: {kind!r}")
+    raise ValueError(f"unknown DL kind: {kind!r}")
 
 
 class ResampledWindowStore:
-    """Fast exact 10-step uniform window extractor over v2 resampled Parquet."""
+    """Fast exact 10-step uniform window extractor over resampled Parquet."""
 
     def __init__(
         self,
@@ -303,7 +303,7 @@ def _load_resampled_months(
     year_months: Sequence[tuple[int, int]],
     columns: Sequence[str],
 ) -> pd.DataFrame:
-    base = root / "data" / "work_v2" / "resampled"
+    base = root / "data" / "work" / "resampled"
     frames: list[pd.DataFrame] = []
     cols = list(dict.fromkeys(columns))
     for yr, mo in year_months:
@@ -375,7 +375,7 @@ def run_dl_v2_horizon(
     on_row: Callable[[dict[str, Any]], None] | None = None,
     verbose: bool = True,
 ) -> list[dict[str, Any]]:
-    """Train & evaluate v2 FusionGRU / MLPControl in pure fp32 + fp64 Haversine loss."""
+    """Train & evaluate FusionGRU / MLPControl in pure fp32 + fp64 Haversine loss."""
     import torch
 
     from ais.config import (

@@ -289,7 +289,7 @@ def _run_events_v2_profile(
     ev, census = load_event_starts(root=root_path, year_months=year_months)
 
     all_cols = list(dict.fromkeys(["t", "vessel_id", "year", "month"] + C.set_features_v2("E")))
-    resamp_base = root_path / "data" / "work_v2" / "resampled"
+    resamp_base = root_path / "data" / "work" / "resampled"
 
     def _load_split(ym_list: Sequence[tuple[int, int]]) -> pd.DataFrame:
         parts = []
@@ -354,7 +354,7 @@ def _run_events_v2_profile(
             "seconds": 0.0,
         })
 
-    spark = get_spark_v2(master=master, app_name="ais-v2-events")
+    spark = get_spark_v2(master=master, app_name="ais-events")
     try:
         for s_name in sets:
             feats = C.set_features_v2(s_name)
@@ -409,8 +409,7 @@ def _run_events_v2_profile(
             macro_by_set[s_name][kind] = round(float(np.mean(f1s)), 4) if f1s else 0.0
 
     return {
-        "version": "v2",
-        "profile": profile,
+                "profile": profile,
         "classes": list(CLASSES),
         "gap_note": GAP_NOTE,
         "prevalence": prevalence,
@@ -440,7 +439,7 @@ def run_events_stage(
     profile: str = "full_16m",
     sets: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Run the v2 profile-driven strict-future event-classification stage."""
+    """Run the profile-driven strict-future event-classification stage."""
     return _run_events_v2_profile(
         root=root,
         profile=profile,

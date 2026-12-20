@@ -1,6 +1,6 @@
-"""v2 Experiment orchestrator for multi-season / multi-year Piraeus AIS.
+"""Experiment orchestrator for multi-season / multi-year Piraeus AIS.
 
-Stages (resumable, writes frozen v2 JSON artifacts to ``reports/``):
+Stages (resumable, writes frozen JSON artifacts to ``reports/``):
   baselines  - Stay-Put and Fixed Dead Reckoning on untouched uniform test windows
   ml         - LightGBM L1 full ladder (A..E_nowx x 15/30/60m) + adaptive-vs-uniform
                at 60m E; Spark MLlib GBTRegressor (A and E only x 15/30/60m)
@@ -13,12 +13,12 @@ Stages (resumable, writes frozen v2 JSON artifacts to ``reports/``):
   events     - Strict future movement-event classification (t+60s, t+600s]
                for Spark LR/RF + LightGBM (A vs E)
   scaling    - Real per-month Spark ETL scaling + Spark vs DuckDB query bench
-  summary    - Generate reports/model-summary.md from v2 JSON artifacts
+  summary    - Generate reports/model-summary.md from JSON artifacts
   all        - Run every stage in sequence (never Spark + PyTorch simultaneously)
 
 Usage:
-    PYTHONPATH=src uv run python -m ais.run_experiments_v2 --profile dev_local --stage all
-    PYTHONPATH=src uv run python -m ais.run_experiments_v2 --profile full_16m --stage all
+    PYTHONPATH=src uv run python -m ais.run_experiments --profile dev_local --stage all
+    PYTHONPATH=src uv run python -m ais.run_experiments --profile full_16m --stage all
 """
 
 from __future__ import annotations
@@ -49,8 +49,7 @@ STAGES_V2 = ("baselines", "ml", "dl", "bootstrap", "events", "scaling", "summary
 def _default_metrics(profile: str) -> dict[str, Any]:
     prof = C.PROFILES[profile]
     return {
-        "version": "v2",
-        "profile": profile,
+                "profile": profile,
         "protocol": {
             "primary_metric": "Underway vessels (speed > 0.5 kn) Haversine MAE (km)",
             "secondary_metrics": "All-rows MAE/RMSE and Berthed (speed <= 0.5 kn) MAE",
@@ -88,7 +87,7 @@ def _load_or_init_metrics(reports_dir: Path, profile: str, fresh: bool = False) 
     path = reports_dir / "metrics_trajectory.json"
     if not fresh and path.is_file():
         data = M.read_json(path)
-        if data.get("version") == "v2" and data.get("profile") == profile:
+        if data.get("profile") == profile:
             dflt = _default_metrics(profile)
             for k, v in dflt.items():
                 data.setdefault(k, v)
@@ -104,7 +103,7 @@ def _save_metrics(reports_dir: Path, metrics: dict[str, Any]) -> None:
 
 
 def _seen_vessels_set(root: Path, profile: str) -> set[str]:
-    base = root / "data" / "work_v2" / "resampled"
+    base = root / "data" / "work" / "resampled"
     seen: set[str] = set()
     for yr, mo in C.PROFILES[profile]["train"] + C.PROFILES[profile]["val"]:
         p = base / f"year={yr}" / f"month={mo:02d}"
@@ -201,7 +200,7 @@ def stage_ml(
 
     from ais.data_pipeline import get_spark_v2
 
-    spark = get_spark_v2("ais-v2-mllib", master="local[8]", driver_memory="4g")
+    spark = get_spark_v2("ais-mllib", master="local[8]", driver_memory="4g")
     try:
         for h, minutes, ss in sp_pending_h:
             tr, va, te, _ = MT.load_resampled_split(
@@ -354,7 +353,7 @@ def stage_bootstrap(root: Path, reports_dir: Path, pred_dir: Path, profile: str,
     if p60.exists():
         df60 = pd.read_parquet(p60)
         # Compute 30-min input distance proxy (speed * 0.5h * 1.852) and true 60-min output distance
-        base = root / "data" / "work_v2" / "resampled"
+        base = root / "data" / "work" / "resampled"
         te_parts = []
         for yr, mo in C.PROFILES[profile]["test"]:
             pp = base / f"year={yr}" / f"month={mo:02d}"
@@ -404,7 +403,7 @@ def stage_summary(reports_dir: Path, profile: str) -> None:
         return
     m = M.read_json(m_path)
     lines = [
-        f"# Piraeus AIS v2 Modeling Summary (`{profile}`)",
+        f"# Piraeus AIS Modeling Summary (`{profile}`)",
         "",
         f"Generated: {M.utc_now_iso()}",
         "",
@@ -490,7 +489,7 @@ def stage_summary(reports_dir: Path, profile: str) -> None:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="v2 AIS experiment runner")
+    parser = argparse.ArgumentParser(description="AIS experiment runner")
     parser.add_argument("--profile", default="dev_local", choices=list(C.PROFILES.keys()))
     parser.add_argument("--stage", default="all", choices=["all", *STAGES_V2])
     parser.add_argument("--skip-spark", action="store_true")

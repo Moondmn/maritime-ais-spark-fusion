@@ -1,9 +1,9 @@
-"""CLI orchestrator for the v2 out-of-core per-month Spark AIS pipeline.
+"""CLI orchestrator for the out-of-core per-month Spark AIS pipeline.
 
 Runs zip extraction -> Spark cleaning (null-safe speed + empirical teleport
 filter + full 64-hex segment_id) -> Spark fusion (weather + geo + static) ->
 Spark ``applyInPandas`` 3-minute uniform resampling -> ZSTD Parquet under
-``data/work_v2/resampled/year=YYYY/month=MM/`` and writes ``reports/pipeline.json``.
+``data/work/resampled/year=YYYY/month=MM/`` and writes ``reports/pipeline.json``.
 
 Invocation:
 
@@ -26,7 +26,7 @@ from ais import data_pipeline as dp  # noqa: E402
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="AIS v2 out-of-core per-month Spark ETL pipeline"
+        description="AIS out-of-core per-month Spark ETL pipeline"
     )
     parser.add_argument(
         "--profile",
@@ -37,12 +37,12 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--master",
         default="local[8]",
-        help="Spark master for v2 ETL (default: local[8])",
+        help="Spark master for ETL (default: local[8])",
     )
     parser.add_argument(
         "--driver-memory",
         default="4g",
-        help="Spark driver memory for v2 ETL (default: 4g)",
+        help="Spark driver memory for ETL (default: 4g)",
     )
     parser.add_argument(
         "--resume",
@@ -59,7 +59,7 @@ def main(argv=None) -> int:
     )
     ok = bool(report.get("totals", {}).get("all_checks_ok"))
     print(
-        f"v2 pipeline complete: profile={args.profile} "
+        f"pipeline complete: profile={args.profile} "
         f"months={report.get('months_completed')}/{report.get('months_expected')} "
         f"resampled={report.get('totals', {}).get('resampled_rows'):,} "
         f"all_checks_ok={ok}",

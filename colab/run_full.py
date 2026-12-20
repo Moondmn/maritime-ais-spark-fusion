@@ -13,16 +13,16 @@
 # ---
 
 # %% [markdown]
-# # Full Run (v2) — Piraeus AIS `full_16m` on Google Colab (High-RAM + L4 GPU)
+# # Full Run — Piraeus AIS `full_16m` on Google Colab (High-RAM + L4 GPU)
 #
-# Thin orchestration notebook for running the 16-month v2 pipeline, experiments,
-# and report generation on Colab using fast local SSD scratch (`/content/work_v2`):
+# Thin orchestration notebook for running the 16-month pipeline, experiments,
+# and report generation on Colab using fast local SSD scratch (`/content/work`):
 #
 # 1. Runs `colab/setup.py` checks (Java 17, dependencies, Drive mount, SSD symlink).
-# 2. Copies `data/work_v2/resampled/` from `DRIVE_ROOT` to `/content/work_v2/resampled/`
+# 2. Copies `data/work/resampled/` from `DRIVE_ROOT` to `/content/work/resampled/`
 #    if missing on local SSD.
 # 3. If `RUN_ETL=1`, runs `python -m ais.pipeline --profile full_16m --stage all --resume`.
-# 4. Runs `python -m ais.run_experiments_v2 --profile full_16m --stage all`.
+# 4. Runs `python -m ais.run_experiments --profile full_16m --stage all`.
 # 5. Runs `python -m ais.report`.
 # 6. Syncs `reports/*.json`, `reports/model-summary.md`, and `docs/figures/*.png`
 #    back to `DRIVE_ROOT`.
@@ -45,7 +45,7 @@ except ImportError:
 
 REPO_DIR = Path(os.environ.get("REPO_DIR", "/content/bigData-AIS-project"))
 DRIVE_ROOT = Path(os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive/bigData-AIS"))
-LOCAL_WORK_V2 = Path(os.environ.get("LOCAL_WORK_V2", "/content/work_v2"))
+LOCAL_WORK = Path(os.environ.get("LOCAL_WORK", "/content/work"))
 RUN_ETL = os.environ.get("RUN_ETL", "0") == "1"
 PROFILE = os.environ.get("AIS_PROFILE", "full_16m")
 RUN_LOCALLY = os.environ.get("RUN_LOCALLY", "0") == "1"
@@ -77,7 +77,7 @@ else:
 print(f"IS_COLAB={IS_COLAB}  ROOT={ROOT}  PROFILE={PROFILE}  RUN_ETL={int(RUN_ETL)}")
 
 # %% [markdown]
-# ## 1. Run `colab/setup.py` checks & stage `/content/work_v2/resampled/`
+# ## 1. Run `colab/setup.py` checks & stage `/content/work/resampled/`
 
 # %%
 setup_script = ROOT / "colab" / "setup.py"
@@ -90,7 +90,7 @@ run_env["AIS_ROOT"] = str(ROOT)
 run_env["PYTHONPATH"] = str(ROOT / "src")
 run_env["RUN_ETL"] = "1" if RUN_ETL else "0"
 run_env["DRIVE_ROOT"] = str(DRIVE_ROOT)
-run_env["LOCAL_WORK_V2"] = str(LOCAL_WORK_V2)
+run_env["LOCAL_WORK"] = str(LOCAL_WORK)
 
 if setup_script.exists():
     run_step([sys.executable, str(setup_script)], cwd=ROOT, env=run_env, label="setup.py checks")
@@ -106,9 +106,9 @@ if IS_COLAB:
     if drive is not None and not Path("/content/drive/MyDrive").exists():
         drive.mount("/content/drive", force_remount=False)
 
-    local_resampled = LOCAL_WORK_V2 / "resampled"
+    local_resampled = LOCAL_WORK / "resampled"
     local_resampled.mkdir(parents=True, exist_ok=True)
-    drive_resampled = DRIVE_ROOT / "data" / "work_v2" / "resampled"
+    drive_resampled = DRIVE_ROOT / "data" / "work" / "resampled"
 
     if not any(local_resampled.rglob("*.parquet")):
         if drive_resampled.exists() and any(drive_resampled.rglob("*.parquet")):
@@ -117,13 +117,13 @@ if IS_COLAB:
         elif not RUN_ETL:
             raise SystemExit(
                 f"Missing resampled Parquet at {local_resampled} and {drive_resampled}. "
-                "Set RUN_ETL=1 or upload data/work_v2/resampled/ to Drive."
+                "Set RUN_ETL=1 or upload data/work/resampled/ to Drive."
             )
 
-    repo_work_v2 = ROOT / "data" / "work_v2"
-    repo_work_v2.parent.mkdir(parents=True, exist_ok=True)
-    if not repo_work_v2.exists() and not repo_work_v2.is_symlink():
-        repo_work_v2.symlink_to(LOCAL_WORK_V2)
+    repo_work = ROOT / "data" / "work"
+    repo_work.parent.mkdir(parents=True, exist_ok=True)
+    if not repo_work.exists() and not repo_work.is_symlink():
+        repo_work.symlink_to(LOCAL_WORK)
 
 # %% [markdown]
 # ## 2. Optional Spark ETL (`RUN_ETL=1`)
@@ -159,7 +159,7 @@ if SHOULD_RUN:
         [
             sys.executable,
             "-m",
-            "ais.run_experiments_v2",
+            "ais.run_experiments",
             "--profile",
             PROFILE,
             "--stage",
@@ -167,7 +167,7 @@ if SHOULD_RUN:
         ],
         cwd=ROOT,
         env=run_env,
-        label=f"ais.run_experiments_v2 ({PROFILE})",
+        label=f"ais.run_experiments ({PROFILE})",
     )
     run_step(
         [sys.executable, "-m", "ais.report"],
