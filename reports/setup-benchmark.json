@@ -1,0 +1,49 @@
+{
+ "summary": {
+  "python": "3.12.16",
+  "pandas_load_s": 0.227,
+  "duckdb_groupby_s": 0.02,
+  "spark_read_count_s": 2.271,
+  "spark_groupby_s": 1.055,
+  "ram_stress_s": 0.982,
+  "cpu_gflops": 495.5,
+  "gpu": {
+   "fp32/tf32": {
+    "ms": 12.34,
+    "gflops": 11135.9
+   },
+   "bf16": {
+    "ms": 5.48,
+    "gflops": 25065.5
+   },
+   "fp16": {
+    "ms": 4.14,
+    "gflops": 33193.8
+   },
+   "vram_fill": {
+    "gb": 4.82,
+    "s": 0.055
+   },
+   "gru_train_ms": 8.68
+  }
+ },
+ "dataset": {
+  "rows": 1427200,
+  "vessels": 640,
+  "segments": 6055,
+  "months": [
+   5,
+   6,
+   7
+  ],
+  "lat_range": [
+   37.5143083333333,
+   38.036018333333296
+  ],
+  "lon_range": [
+   23.05642000000001,
+   23.768775
+  ],
+  "weather_non_null_pct": 100.0
+ }
+}

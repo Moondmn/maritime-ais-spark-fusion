@@ -1,0 +1,55 @@
+# Datasets (zips, extracted CSVs, Parquet, tensors, checkpoints) — large and re-creatable
+data/
+
+# Environment / tooling
+.venv/
+uv.lock.bak
+.direnv/
+.envrc
+
+# Secrets (if credentials are ever needed for data downloads, e.g. CMEMS)
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+secrets/
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter / notebooks
+.ipynb_checkpoints/
+.virtual_documents/
+.jupytext_cache/
+
+# Spark / Hadoop local-mode runtime junk
+spark-warehouse/
+metastore_db/
+derby.log
+*.crc
+_SUCCESS
+
+# Models and generated outputs
+models/
+reports/figures/
+reports/predictions/
+tmp/
+learn/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db

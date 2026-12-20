@@ -1,0 +1,29 @@
+[project]
+name = "bigdata-ais-project"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb",
+    "ipykernel",
+    "jupyterlab",
+    "jupytext",
+    "lightgbm",
+    "matplotlib",
+    "nbstripout",
+    "pandas>=2.2,<3",
+    "plotly",
+    "pyarrow",
+    "pyshp",
+    "pyspark",
+    "scikit-learn",
+    "shapely",
+    "torch",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }

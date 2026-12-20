@@ -1,0 +1,760 @@
+{
+ "workload": "Parquet scan on clean AIS messages: count (full scan), filter (COUNT(*) WHERE speed > 5.0 AND lat > 37.8) and groupby (vessel_id, month -> COUNT(*), AVG(speed)). Same SQL semantics in DuckDB and Spark SQL; wall time includes execution and result collection.",
+ "dataset_rows": [
+  250000,
+  500000,
+  1427200
+ ],
+ "results": [
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0009,
+   "reps": 3,
+   "min_seconds": 0.0008,
+   "max_seconds": 0.001
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0009,
+   "reps": 3,
+   "min_seconds": 0.0008,
+   "max_seconds": 0.0009
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0004,
+   "reps": 3,
+   "min_seconds": 0.0004,
+   "max_seconds": 0.0006
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0005,
+   "reps": 3,
+   "min_seconds": 0.0004,
+   "max_seconds": 0.0006
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.1174,
+   "reps": 3,
+   "min_seconds": 0.109,
+   "max_seconds": 0.1212
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0659,
+   "reps": 3,
+   "min_seconds": 0.0612,
+   "max_seconds": 0.0698
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0456,
+   "reps": 3,
+   "min_seconds": 0.0454,
+   "max_seconds": 0.0486
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 250000,
+   "stage": "count",
+   "seconds": 0.0543,
+   "reps": 3,
+   "min_seconds": 0.0507,
+   "max_seconds": 0.0544
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.0076,
+   "reps": 3,
+   "min_seconds": 0.0054,
+   "max_seconds": 0.0079
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.0044,
+   "reps": 3,
+   "min_seconds": 0.0044,
+   "max_seconds": 0.0057
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.0035,
+   "reps": 3,
+   "min_seconds": 0.0033,
+   "max_seconds": 0.0039
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.004,
+   "reps": 3,
+   "min_seconds": 0.0038,
+   "max_seconds": 0.0045
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.1442,
+   "reps": 3,
+   "min_seconds": 0.1305,
+   "max_seconds": 0.1471
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.0753,
+   "reps": 3,
+   "min_seconds": 0.0721,
+   "max_seconds": 0.0762
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.0657,
+   "reps": 3,
+   "min_seconds": 0.0602,
+   "max_seconds": 0.0732
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 250000,
+   "stage": "filter",
+   "seconds": 0.0563,
+   "reps": 3,
+   "min_seconds": 0.0561,
+   "max_seconds": 0.0587
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.0097,
+   "reps": 3,
+   "min_seconds": 0.0093,
+   "max_seconds": 0.0107
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.0066,
+   "reps": 3,
+   "min_seconds": 0.0061,
+   "max_seconds": 0.0067
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.0045,
+   "reps": 3,
+   "min_seconds": 0.004,
+   "max_seconds": 0.005
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.0044,
+   "reps": 3,
+   "min_seconds": 0.0034,
+   "max_seconds": 0.0051
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.1873,
+   "reps": 3,
+   "min_seconds": 0.1734,
+   "max_seconds": 0.2377
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.123,
+   "reps": 3,
+   "min_seconds": 0.1044,
+   "max_seconds": 0.135
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.1007,
+   "reps": 3,
+   "min_seconds": 0.0994,
+   "max_seconds": 0.1029
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 250000,
+   "stage": "groupby",
+   "seconds": 0.1051,
+   "reps": 3,
+   "min_seconds": 0.0969,
+   "max_seconds": 0.1193
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0009,
+   "reps": 3,
+   "min_seconds": 0.0008,
+   "max_seconds": 0.001
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0008,
+   "reps": 3,
+   "min_seconds": 0.0008,
+   "max_seconds": 0.0009
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0004,
+   "reps": 3,
+   "min_seconds": 0.0004,
+   "max_seconds": 0.0005
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0004,
+   "reps": 3,
+   "min_seconds": 0.0004,
+   "max_seconds": 0.0004
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0678,
+   "reps": 3,
+   "min_seconds": 0.0653,
+   "max_seconds": 0.0813
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0667,
+   "reps": 3,
+   "min_seconds": 0.0639,
+   "max_seconds": 0.0676
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0471,
+   "reps": 3,
+   "min_seconds": 0.0447,
+   "max_seconds": 0.0557
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 500000,
+   "stage": "count",
+   "seconds": 0.0645,
+   "reps": 3,
+   "min_seconds": 0.0504,
+   "max_seconds": 0.0673
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0098,
+   "reps": 3,
+   "min_seconds": 0.0097,
+   "max_seconds": 0.0103
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0068,
+   "reps": 3,
+   "min_seconds": 0.0066,
+   "max_seconds": 0.0074
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0029,
+   "reps": 3,
+   "min_seconds": 0.0028,
+   "max_seconds": 0.0037
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0037,
+   "reps": 3,
+   "min_seconds": 0.0029,
+   "max_seconds": 0.004
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.1162,
+   "reps": 3,
+   "min_seconds": 0.1086,
+   "max_seconds": 0.1181
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0809,
+   "reps": 3,
+   "min_seconds": 0.0736,
+   "max_seconds": 0.0867
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0627,
+   "reps": 3,
+   "min_seconds": 0.0577,
+   "max_seconds": 0.0661
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 500000,
+   "stage": "filter",
+   "seconds": 0.0696,
+   "reps": 3,
+   "min_seconds": 0.059,
+   "max_seconds": 0.0765
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.0166,
+   "reps": 3,
+   "min_seconds": 0.0164,
+   "max_seconds": 0.0167
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.0095,
+   "reps": 3,
+   "min_seconds": 0.0093,
+   "max_seconds": 0.0101
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.0039,
+   "reps": 3,
+   "min_seconds": 0.0035,
+   "max_seconds": 0.0041
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.0042,
+   "reps": 3,
+   "min_seconds": 0.0041,
+   "max_seconds": 0.0045
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.1572,
+   "reps": 3,
+   "min_seconds": 0.1543,
+   "max_seconds": 0.1703
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.1175,
+   "reps": 3,
+   "min_seconds": 0.1138,
+   "max_seconds": 0.1347
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.0969,
+   "reps": 3,
+   "min_seconds": 0.0956,
+   "max_seconds": 0.1093
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 500000,
+   "stage": "groupby",
+   "seconds": 0.1052,
+   "reps": 3,
+   "min_seconds": 0.0885,
+   "max_seconds": 0.1053
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0008,
+   "reps": 3,
+   "min_seconds": 0.0008,
+   "max_seconds": 0.0008
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0006,
+   "reps": 3,
+   "min_seconds": 0.0006,
+   "max_seconds": 0.0006
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0004,
+   "reps": 3,
+   "min_seconds": 0.0004,
+   "max_seconds": 0.0004
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0004,
+   "reps": 3,
+   "min_seconds": 0.0004,
+   "max_seconds": 0.0004
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0771,
+   "reps": 3,
+   "min_seconds": 0.0649,
+   "max_seconds": 0.0798
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.053,
+   "reps": 3,
+   "min_seconds": 0.0514,
+   "max_seconds": 0.0579
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0525,
+   "reps": 3,
+   "min_seconds": 0.0516,
+   "max_seconds": 0.0526
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 1427200,
+   "stage": "count",
+   "seconds": 0.0615,
+   "reps": 3,
+   "min_seconds": 0.0606,
+   "max_seconds": 0.0652
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0306,
+   "reps": 3,
+   "min_seconds": 0.0285,
+   "max_seconds": 0.0318
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0148,
+   "reps": 3,
+   "min_seconds": 0.0143,
+   "max_seconds": 0.0159
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0125,
+   "reps": 3,
+   "min_seconds": 0.0125,
+   "max_seconds": 0.0133
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0119,
+   "reps": 3,
+   "min_seconds": 0.0112,
+   "max_seconds": 0.0133
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.1125,
+   "reps": 3,
+   "min_seconds": 0.1098,
+   "max_seconds": 0.1145
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0916,
+   "reps": 3,
+   "min_seconds": 0.0815,
+   "max_seconds": 0.1255
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0815,
+   "reps": 3,
+   "min_seconds": 0.0791,
+   "max_seconds": 0.112
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 1427200,
+   "stage": "filter",
+   "seconds": 0.0816,
+   "reps": 3,
+   "min_seconds": 0.0801,
+   "max_seconds": 0.1193
+  },
+  {
+   "engine": "duckdb",
+   "cores": 1,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.0545,
+   "reps": 3,
+   "min_seconds": 0.0535,
+   "max_seconds": 0.0554
+  },
+  {
+   "engine": "duckdb",
+   "cores": 2,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.0196,
+   "reps": 3,
+   "min_seconds": 0.019,
+   "max_seconds": 0.0204
+  },
+  {
+   "engine": "duckdb",
+   "cores": 4,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.0207,
+   "reps": 3,
+   "min_seconds": 0.0205,
+   "max_seconds": 0.0209
+  },
+  {
+   "engine": "duckdb",
+   "cores": 8,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.0207,
+   "reps": 3,
+   "min_seconds": 0.02,
+   "max_seconds": 0.021
+  },
+  {
+   "engine": "spark",
+   "cores": 1,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.2629,
+   "reps": 3,
+   "min_seconds": 0.2606,
+   "max_seconds": 0.2784
+  },
+  {
+   "engine": "spark",
+   "cores": 2,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.2055,
+   "reps": 3,
+   "min_seconds": 0.2053,
+   "max_seconds": 0.2112
+  },
+  {
+   "engine": "spark",
+   "cores": 4,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.1973,
+   "reps": 3,
+   "min_seconds": 0.1899,
+   "max_seconds": 0.2142
+  },
+  {
+   "engine": "spark",
+   "cores": 8,
+   "rows": 1427200,
+   "stage": "groupby",
+   "seconds": 0.2013,
+   "reps": 3,
+   "min_seconds": 0.1931,
+   "max_seconds": 0.2148
+  }
+ ],
+ "source": "/home/joe/Projects/bigData-AIS-project/data/work/clean/clean.parquet",
+ "source_rows": 1427200,
+ "subsets": {
+  "250000": "/home/joe/Projects/bigData-AIS-project/tmp/modeling/scaling_data/clean_250000.parquet",
+  "500000": "/home/joe/Projects/bigData-AIS-project/tmp/modeling/scaling_data/clean_500000.parquet",
+  "1427200": "/home/joe/Projects/bigData-AIS-project/data/work/clean/clean.parquet"
+ },
+ "engines": {
+  "duckdb": {
+   "version": "2.0.1",
+   "timings": {}
+  },
+  "spark": "local[N] driver 2g"
+ },
+ "duckdb_version": "2.0.1",
+ "spark_version": "4.3.0",
+ "session_start_seconds": {
+  "local[1]": 4.39,
+  "local[2]": 0.04,
+  "local[4]": 0.04,
+  "local[8]": 0.04
+ },
+ "engine_total_seconds": {
+  "duckdb": 1.3,
+  "spark": 25.4
+ },
+ "repetitions": 3,
+ "notes": "Wall time = query execution + result collection, median of 3 repetitions after an untimed warm-up; Parquet subset creation and engine/session startup excluded (Spark session startup reported separately in session_start_seconds). Both engines read the same fixed-row Parquet files from OS page cache; Spark runs sequentially at local[1/2/4/8] with 16 shuffle partitions and 2g driver, DuckDB with threads=1/2/4/8; measured on a 14 GB shared laptop.",
+ "generated_at": "2026-12-19T13:23:49Z",
+ "total_seconds": 27.4
+}
