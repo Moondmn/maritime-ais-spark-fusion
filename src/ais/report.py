@@ -3456,6 +3456,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", default=None,
                         help="project root (default: discovered via AIS_ROOT / pyproject.toml)")
     args = parser.parse_args(list(argv) if argv is not None else None)
+    root = find_root(args.root)
+    mp = load_json(root / "reports" / "metrics_trajectory.json")
+    pp = load_json(root / "reports" / "pipeline.json")
+    if (mp and mp.get("version") == "v2") or (pp and pp.get("version") == "v2"):
+        from ais.report_v2 import generate_v2_report
+        generate_v2_report(root)
+        return 0
     generate(args.root)
     return 0
 

@@ -550,3 +550,305 @@ def read_json(path: str | Path) -> Any:
 
 def r4(x: float) -> float:
     return round(float(x), 4)
+
+
+# ------------------------------------------------------------------ v2 helpers
+
+
+def get_feature_sets_v2() -> dict[str, list[str]]:
+    """Return the v2 additive feature-set mapping (A, A_T, B, C, D, E_nowx, E)."""
+    from ais.config import FEATURE_SET_NAMES_V2, set_features_v2
+
+    return {k: list(set_features_v2(k)) for k in FEATURE_SET_NAMES_V2}
+
+
+def all_feature_columns_v2() -> list[str]:
+    """Union of all feature columns across v2 sets, order preserved."""
+    sets = get_feature_sets_v2()
+    return list(dict.fromkeys(c for k in sets for c in sets[k]))
+
+
+_V2_SPECIAL_FILLS: dict[str, tuple[int, Any]] = {
+    "shiptype_group": (0, np.int16),
+    "nearest_harbour_type": (-1, np.int8),
+    "is_greek_flag": (0, np.int8),
+    "in_piraeus_port": (0, np.int8),
+}
+
+
+def apply_fill_rules_v2(
+    df: pd.DataFrame,
+    feature_cols: Sequence[str] | None = None,
+    train_mask: Sequence[bool] | np.ndarray | pd.Series | None = None,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Fill missing v2 feature values using medians fitted strictly on ``train_mask``.
+
+    Rules:
+    * ``shiptype_group`` missing -> ``0`` (``int16``)
+    * ``nearest_harbour_type`` missing -> ``-1`` (``int8``)
+    * ``is_greek_flag`` missing -> ``0`` (``int8``)
+    * ``in_piraeus_port`` missing -> ``0`` (``int8``)
+    * every other numeric feature -> median over ``train_mask`` rows (or all rows
+      when ``train_mask`` is ``None``), falling back to ``0.0`` if all-NaN.
+    """
+    cols = list(feature_cols) if feature_cols is not None else all_feature_columns_v2()
+    out = df.copy()
+
+    if train_mask is None:
+        mask = np.ones(len(out), dtype=bool)
+    else:
+        mask = np.asarray(train_mask, dtype=bool)
+        if mask.shape != (len(out),):
+            raise ValueError(
+                f"train_mask shape {mask.shape} does not match df length {len(out)}"
+            )
+    fit_rows = int(mask.sum())
+
+    medians: dict[str, float] = {}
+    missing_pct: dict[str, float] = {}
+
+    for col_name, (sentinel, dtype) in _V2_SPECIAL_FILLS.items():
+        if col_name in out.columns:
+            num = pd.to_numeric(out[col_name], errors="coerce")
+            missing_pct[col_name] = round(100.0 * float(num.isna().mean()), 4) if len(out) else 0.0
+            out[col_name] = num.fillna(sentinel).astype(dtype)
+            medians[col_name] = float(sentinel)
+
+    median_cols = [
+        c for c in cols if c not in _V2_SPECIAL_FILLS and c in out.columns
+    ]
+    for c in median_cols:
+        col = pd.to_numeric(out[c], errors="coerce")
+        missing_pct[c] = round(100.0 * float(col.isna().mean()), 4) if len(out) else 0.0
+        vals = col.to_numpy(dtype=np.float64)[mask]
+        finite_vals = vals[np.isfinite(vals)]
+        med = float(np.median(finite_vals)) if finite_vals.size else 0.0
+        medians[c] = med
+        out[c] = col.fillna(med)
+
+    stats: dict[str, Any] = {
+        "fit_rows": fit_rows,
+        "total_rows": int(len(out)),
+        "inference_rule": (
+            "medians fitted strictly on train_mask rows; "
+            "shiptype_group->0 (int16), nearest_harbour_type->-1 (int8), "
+            "is_greek_flag->0 (int8), in_piraeus_port->0 (int8)"
+        ),
+        "medians": {k: round(v, 6) for k, v in sorted(medians.items())},
+        "missing_pct_before_fill": dict(sorted(missing_pct.items())),
+    }
+    return out, stats
+
+
+def apply_fitted_fill_rules_v2(
+    df: pd.DataFrame,
+    medians: Mapping[str, float],
+    feature_cols: Sequence[str] | None = None,
+) -> pd.DataFrame:
+    """Apply previously fitted v2 fill medians and categorical sentinels to ``df``."""
+    cols = list(feature_cols) if feature_cols is not None else all_feature_columns_v2()
+    out = df.copy()
+    for col_name, (sentinel, dtype) in _V2_SPECIAL_FILLS.items():
+        if col_name in out.columns:
+            num = pd.to_numeric(out[col_name], errors="coerce")
+            out[col_name] = num.fillna(sentinel).astype(dtype)
+    for c in cols:
+        if c not in _V2_SPECIAL_FILLS and c in out.columns:
+            col = pd.to_numeric(out[c], errors="coerce")
+            out[c] = col.fillna(float(medians.get(c, 0.0)))
+    return out
+
+
+def _normalize_distance_bins(
+    bins: Sequence[Any] | None,
+) -> list[tuple[float, float]]:
+    if bins is None:
+        edges = [0.0, 1.0, 5.0, 15.0, float("inf")]
+        return [(edges[i], edges[i + 1]) for i in range(len(edges) - 1)]
+    seq = list(bins)
+    if not seq:
+        raise ValueError("bins must not be empty")
+    first = seq[0]
+    if isinstance(first, (tuple, list)):
+        return [(float(lo), float(hi)) for lo, hi in seq]
+    if len(seq) < 2:
+        raise ValueError("bin edge sequence must have at least 2 edges")
+    return [(float(seq[i]), float(seq[i + 1])) for i in range(len(seq) - 1)]
+
+
+def error_regime_matrix(
+    df: pd.DataFrame,
+    err_km: Sequence[float] | np.ndarray,
+    hist_dist_col: str = "hist_dist_km",
+    fut_dist_col: str = "fut_dist_km",
+    bins: Sequence[Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Slaughter Fig. 9 style error matrix binning Haversine error by (input_dist, output_dist)."""
+    err = np.asarray(err_km, dtype=np.float64)
+    if len(err) != len(df):
+        raise ValueError(f"err_km length {len(err)} does not match df length {len(df)}")
+
+    if hist_dist_col in df.columns:
+        hist_dist = pd.to_numeric(df[hist_dist_col], errors="coerce").to_numpy(dtype=np.float64)
+    elif "speed" in df.columns:
+        hist_dist = np.nan_to_num(
+            pd.to_numeric(df["speed"], errors="coerce").to_numpy(dtype=np.float64),
+            nan=0.0,
+        ) * 0.5 * 1.852
+    else:
+        raise KeyError(f"missing {hist_dist_col!r} column in DataFrame")
+
+    if fut_dist_col in df.columns:
+        fut_dist = pd.to_numeric(df[fut_dist_col], errors="coerce").to_numpy(dtype=np.float64)
+    elif {"lat", "lon", "fut_lat", "fut_lon"}.issubset(df.columns):
+        fut_dist = haversine_km(
+            df["lat"].to_numpy(dtype=np.float64),
+            df["lon"].to_numpy(dtype=np.float64),
+            df["fut_lat"].to_numpy(dtype=np.float64),
+            df["fut_lon"].to_numpy(dtype=np.float64),
+        )
+    else:
+        raise KeyError(f"missing {fut_dist_col!r} column in DataFrame")
+
+    intervals = _normalize_distance_bins(bins)
+    rows: list[dict[str, Any]] = []
+    for i_in, (in_lo, in_hi) in enumerate(intervals):
+        in_mask = (
+            (hist_dist >= in_lo) & (hist_dist <= in_hi)
+            if i_in == 0
+            else (hist_dist > in_lo) & (hist_dist <= in_hi)
+        )
+        in_label = f"[{in_lo:g},{in_hi:g}]" if i_in == 0 else f"({in_lo:g},{in_hi:g}]"
+        for i_out, (out_lo, out_hi) in enumerate(intervals):
+            out_mask = (
+                (fut_dist >= out_lo) & (fut_dist <= out_hi)
+                if i_out == 0
+                else (fut_dist > out_lo) & (fut_dist <= out_hi)
+            )
+            out_label = f"[{out_lo:g},{out_hi:g}]" if i_out == 0 else f"({out_lo:g},{out_hi:g}]"
+            cell_mask = in_mask & out_mask & np.isfinite(err)
+            sub_err = err[cell_mask]
+            cnt = int(sub_err.size)
+            rows.append({
+                "input_bin": in_label,
+                "output_bin": out_label,
+                "input_lo": float(in_lo),
+                "input_hi": None if math.isinf(in_hi) else float(in_hi),
+                "output_lo": float(out_lo),
+                "output_hi": None if math.isinf(out_hi) else float(out_hi),
+                "n": cnt,
+                "mae": round(float(sub_err.mean()), 4) if cnt else 0.0,
+                "median_err": round(float(np.median(sub_err)), 4) if cnt else 0.0,
+                "p95": round(float(np.percentile(sub_err, 95)), 4) if cnt else 0.0,
+            })
+    return rows
+
+
+def subgroup_table_v2(
+    df: pd.DataFrame,
+    err_a: Sequence[float] | np.ndarray,
+    err_e: Sequence[float] | np.ndarray,
+    horizon: str,
+    seen_vessels: Iterable[Any] | None = None,
+    min_n: int = 200,
+) -> list[dict[str, Any]]:
+    """v2 A-vs-E error by operational, geographic, weather, seasonal, and vessel subgroups."""
+    from ais.config import SHIPTYPE_GROUP_NAMES
+
+    ea = np.asarray(err_a, dtype=np.float64)
+    ee = np.asarray(err_e, dtype=np.float64)
+    if len(ea) != len(df) or len(ee) != len(df):
+        raise ValueError("error arrays must match df length")
+
+    keep_cols = [
+        c for c in (
+            "speed", "is_maneuver", "shiptype_group",
+            "dist_nearest_harbour_km", "dist_nearest_island_km",
+            "in_piraeus_port", "wspd", "month", "vessel_id",
+        )
+        if c in df.columns
+    ]
+    base = df[keep_cols].copy()
+    base["err_a"] = ea
+    base["err_e"] = ee
+    rows: list[dict[str, Any]] = []
+
+    def add(group: str, sub: pd.DataFrame, n_min: int = min_n) -> None:
+        if len(sub) < n_min:
+            return
+        mae_a = float(sub["err_a"].mean())
+        mae_e = float(sub["err_e"].mean())
+        delta_pct = 100.0 * (1.0 - mae_e / mae_a) if mae_a > 0 else 0.0
+        rows.append({
+            "horizon": horizon,
+            "group": group,
+            "n": int(len(sub)),
+            "mae_a": round(mae_a, 4),
+            "mae_e": round(mae_e, 4),
+            "delta_km": round(mae_a - mae_e, 4),
+            "delta_pct": round(delta_pct, 1),
+        })
+
+    add("all rows", base)
+
+    if "speed" in base.columns:
+        spd = pd.to_numeric(base["speed"], errors="coerce")
+        underway = base[spd > MOVING_THRESHOLD_KN]
+        berthed = base[spd <= MOVING_THRESHOLD_KN]
+        add("underway (speed > 0.5)", underway)
+        add("berthed (speed <= 0.5)", berthed)
+        if "is_maneuver" in base.columns:
+            maneuver = pd.to_numeric(base["is_maneuver"], errors="coerce").fillna(0)
+            add("maneuvering (is_maneuver == 1)", base[(spd > MOVING_THRESHOLD_KN) & (maneuver == 1)])
+            add("straight_moving", base[(spd > MOVING_THRESHOLD_KN) & (maneuver == 0)])
+    elif "is_maneuver" in base.columns:
+        maneuver = pd.to_numeric(base["is_maneuver"], errors="coerce").fillna(0)
+        add("maneuvering (is_maneuver == 1)", base[maneuver == 1])
+
+    if "shiptype_group" in base.columns:
+        for st, grp in base.groupby("shiptype_group", sort=True):
+            try:
+                key = int(st)
+            except (TypeError, ValueError):
+                continue
+            name = SHIPTYPE_GROUP_NAMES.get(key, str(key))
+            add(f"shiptype {name}", grp)
+
+    if "dist_nearest_harbour_km" in base.columns:
+        dh = pd.to_numeric(base["dist_nearest_harbour_km"], errors="coerce")
+        add("harbour (0,1]", base[(dh >= 0.0) & (dh <= 1.0)])
+        add("harbour (1,3]", base[(dh > 1.0) & (dh <= 3.0)])
+        add("harbour (3,6]", base[(dh > 3.0) & (dh <= 6.0)])
+        add("harbour (6,inf]", base[dh > 6.0])
+
+    if "dist_nearest_island_km" in base.columns:
+        di = pd.to_numeric(base["dist_nearest_island_km"], errors="coerce")
+        add("island (0,1]", base[(di >= 0.0) & (di <= 1.0)])
+        add("island (1,3]", base[(di > 1.0) & (di <= 3.0)])
+        add("island (3,inf]", base[di > 3.0])
+
+    if "in_piraeus_port" in base.columns:
+        inp = pd.to_numeric(base["in_piraeus_port"], errors="coerce").fillna(0)
+        add("in_piraeus_port", base[inp == 1])
+
+    if "wspd" in base.columns:
+        ws = pd.to_numeric(base["wspd"], errors="coerce")
+        add("wind <5 m/s", base[ws < 5.0])
+        add("wind 5-10 m/s", base[(ws >= 5.0) & (ws <= 10.0)])
+        add("wind >10 m/s", base[ws > 10.0])
+
+    if "month" in base.columns:
+        for m_val, grp in base.groupby("month", sort=True):
+            try:
+                m_int = int(m_val)
+            except (TypeError, ValueError):
+                continue
+            add(f"month_{m_int:02d}", grp)
+
+    if seen_vessels is not None and "vessel_id" in base.columns:
+        seen_set = set(seen_vessels)
+        is_seen = base["vessel_id"].isin(seen_set)
+        add("vessel_seen", base[is_seen])
+        add("vessel_unseen", base[~is_seen])
+
+    return rows

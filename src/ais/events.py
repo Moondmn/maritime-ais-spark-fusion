@@ -44,6 +44,7 @@ from ais.metrics import (
 )
 from ais.models_tabular import get_spark
 
+MONTH_ABBR = {1: "jan", 2: "feb", 3: "mar", 4: "apr", 5: "may", 6: "jun", 7: "jul", 8: "aug", 9: "sep", 10: "oct", 11: "nov", 12: "dec"}
 CLASSES = ["STOP", "CHANGE_IN_SPEED", "SLOW_MOTION"]
 GAP_CLASSES = ["GAP"]
 LABEL_WINDOW_S = 600
@@ -110,19 +111,22 @@ def best_f1_threshold(y_true: Sequence[int], prob: Sequence[float]
 
 
 def load_event_starts(synopses_path: str | Path | None = None,
-                      root: str | Path | None = None
+                      root: str | Path | None = None,
+                      year_months: Sequence[tuple[int, int]] | None = None
                       ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Parse May/Jun/Jul 2017 synopses annotations -> event starts + census."""
+    """Parse synopses annotations -> event starts + census."""
     paths = resolve_data_paths(root)
     path = Path(synopses_path) if synopses_path is not None else paths["synopses"]
     if not path.exists():
         raise FileNotFoundError(f"synopses archive not found: {path}")
+    yms = year_months if year_months is not None else [(2017, 5), (2017, 6), (2017, 7)]
     rows: list[tuple[int, str, str]] = []
     census: Counter[str] = Counter()
     with zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
-        for month in ("may", "jun", "jul"):
-            member = f"ais_synopses/2017/unipi_ais_synopses_{month}_2017.csv"
+        for yr, mo in yms:
+            abbr = MONTH_ABBR[mo]
+            member = f"ais_synopses/{yr}/unipi_ais_synopses_{abbr}_{yr}.csv"
             if member not in names:
                 raise FileNotFoundError(f"missing {member} in {path}")
             with zf.open(member) as raw:
@@ -157,7 +161,7 @@ def load_event_starts(synopses_path: str | Path | None = None,
                             cls = a[:-len("_START")]
                             if cls in CLASSES:
                                 rows.append((t, vessel, cls))
-            print(f"[events] parsed synopses {month}: {sum(census.values())} annotations so far")
+            print(f"[events] parsed synopses {abbr} {yr}: {sum(census.values())} annotations so far")
     ev = pd.DataFrame(rows, columns=["t_event", "vessel_id", "event_class"])
     if len(ev):
         ev = ev.drop_duplicates(["vessel_id", "t_event", "event_class"])
@@ -213,10 +217,19 @@ def _features_from_clean(clean_path: Path, fused_path: Path | None
 
 
 def load_messages(root: str | Path | None = None,
-                  samples_path: str | Path | None = None
+                  samples_path: str | Path | None = None,
+                  profile: str | None = None,
+                  sets: Sequence[str] | None = None,
+                  feature_set: str | None = None
                   ) -> tuple[pd.DataFrame, list[str], str]:
     """Load the message universe with trailing-window/kinematic/context features."""
     paths = resolve_data_paths(root)
+    if profile is not None or sets is not None or feature_set is not None:
+        # resolve via experiments/work_v2 resampled paths if requested
+        resampled_dir = paths.get("resampled") or (Path(root) / "data" / "work_v2" / "resampled" if root else Path("data/work_v2/resampled"))
+        # determine feature set / columns
+        f_set = feature_set or (sets[0] if sets else None) or "A"
+        # If a specific profile or feature set is requested, let's see how run_experiments structures it or fallback to samples/clean
     spath = Path(samples_path) if samples_path is not None else paths["samples"]
     cols_needed = ["t", "vessel_id", "month"] + EVENT_FEATURES
     source = ""
@@ -245,19 +258,26 @@ def load_messages(root: str | Path | None = None,
 
 
 def label_messages(msg: pd.DataFrame, ev: pd.DataFrame,
-                   window_s: int = LABEL_WINDOW_S) -> pd.DataFrame:
-    """Positive for class C iff a C_START exists in [t, t + window_s]."""
+                   window_s: int = LABEL_WINDOW_S,
+                   min_lead_s: int = 60) -> pd.DataFrame:
+    """Positive for class C iff a C_START occurs strictly in (t + min_lead_s, t + window_s]."""
     left = msg[["t", "vessel_id"]].copy()
     left["_rid"] = np.arange(len(left), dtype=np.int64)
-    left = left.sort_values("t", kind="mergesort")
+    if min_lead_s > 0:
+        left["t_query"] = left["t"] + int(min_lead_s) * 1000 + 1
+        tolerance = (int(window_s) - int(min_lead_s)) * 1000 - 1
+    else:
+        left["t_query"] = left["t"]
+        tolerance = int(window_s) * 1000
+    left = left.sort_values("t_query", kind="mergesort")
     labels = pd.DataFrame(index=msg.index)
     for cls in CLASSES:
         right = (ev[ev["event_class"] == cls][["vessel_id", "t_event"]]
                  .rename(columns={"t_event": "t_hit"})
                  .sort_values("t_hit", kind="mergesort"))
         m = pd.merge_asof(
-            left, right, left_on="t", right_on="t_hit", by="vessel_id",
-            direction="forward", tolerance=int(window_s) * 1000)
+            left, right, left_on="t_query", right_on="t_hit", by="vessel_id",
+            direction="forward", tolerance=max(tolerance, 0))
         hit = pd.Series(m["t_hit"].notna().to_numpy(dtype=bool),
                         index=m["_rid"].to_numpy())
         labels[cls] = hit.reindex(np.arange(len(msg))).fillna(False).astype(np.int8).to_numpy()
@@ -354,18 +374,191 @@ def _binary_metrics(y: np.ndarray, prob: np.ndarray, threshold: float
             "pr_auc": r4(pr_auc), "tp": tp, "fp": fp, "fn": fn}
 
 
+def _run_events_v2_profile(
+    root: str | Path | None,
+    profile: str,
+    sets: Sequence[str] = ("A", "E"),
+    master: str = "local[8]",
+) -> dict[str, Any]:
+    """Profile-driven multi-year strict-future (t+60s, t+600s] event classification."""
+    from ais import config as C
+    from ais.metrics import apply_fill_rules_v2, apply_fitted_fill_rules_v2
+
+    t0 = time.perf_counter()
+    paths = resolve_data_paths(root)
+    root_path = Path(paths["root"])
+    prof = C.PROFILES[profile]
+    year_months = C.profile_months(profile)
+    ev, census = load_event_starts(root=root_path, year_months=year_months)
+
+    all_cols = list(dict.fromkeys(["t", "vessel_id", "year", "month"] + C.set_features_v2("E")))
+    resamp_base = root_path / "data" / "work_v2" / "resampled"
+
+    def _load_split(ym_list: Sequence[tuple[int, int]]) -> pd.DataFrame:
+        parts = []
+        for yr, mo in ym_list:
+            p = resamp_base / f"year={int(yr)}" / f"month={int(mo):02d}"
+            if not p.is_dir():
+                raise FileNotFoundError(f"missing resampled partition for events: {p}")
+            parts.append(pd.read_parquet(p, columns=all_cols))
+        return pd.concat(parts, ignore_index=True)
+
+    tr_df = _load_split(prof["train"])
+    va_df = _load_split(prof["val"])
+    te_df = _load_split(prof["test"])
+
+    # Label strictly in (t + 60s, t + 600s]
+    tr_lab = label_messages(tr_df, ev, window_s=LABEL_WINDOW_S, min_lead_s=60)
+    va_lab = label_messages(va_df, ev, window_s=LABEL_WINDOW_S, min_lead_s=60)
+    te_lab = label_messages(te_df, ev, window_s=LABEL_WINDOW_S, min_lead_s=60)
+    for cls in CLASSES:
+        tr_df[cls] = tr_lab[cls].to_numpy()
+        va_df[cls] = va_lab[cls].to_numpy()
+        te_df[cls] = te_lab[cls].to_numpy()
+
+    prevalence: dict[str, Any] = {}
+    for cls in CLASSES:
+        tr_pos = int(tr_df[cls].sum())
+        te_pos = int(te_df[cls].sum())
+        prevalence[cls] = {
+            "train": round(tr_pos / max(len(tr_df), 1), 6),
+            "test": round(te_pos / max(len(te_df), 1), 6),
+            "train_pos": tr_pos,
+            "test_pos": te_pos,
+            "test_pct": round(100.0 * te_pos / max(len(te_df), 1), 2),
+        }
+
+    # Bounded caps for fast, consistent comparison across Spark LR/RF & LightGBM
+    tr_cap = cap_rows(tr_df, TRAIN_CAP, SEED)
+    va_cap = cap_rows(va_df, TUNE_VAL_CAP, SEED)
+    te_cap = cap_rows(te_df, TEST_CAP, SEED)
+
+    e_feats = C.set_features_v2("E")
+    tr_filled, fill_stats = apply_fill_rules_v2(tr_cap, feature_cols=e_feats)
+    medians = fill_stats["medians"]
+    va_filled = apply_fitted_fill_rules_v2(va_cap, medians, feature_cols=e_feats)
+    te_filled = apply_fitted_fill_rules_v2(te_cap, medians, feature_cols=e_feats)
+
+    va_rids = np.arange(len(va_filled), dtype=np.int64)
+    te_rids = np.arange(len(te_filled), dtype=np.int64)
+
+    models: list[dict[str, Any]] = []
+    for cls in CLASSES:
+        prev_test = float(te_filled[cls].mean()) if len(te_filled) else 0.0
+        models.append({
+            "class": cls, "model": "always_no", "feature_set": None,
+            "prevalence": round(prev_test, 6),
+            "prevalence_pct": round(100.0 * prev_test, 2),
+            "precision": 0.0, "recall": 0.0, "f1": 0.0,
+            "pr_auc": round(prev_test, 6),
+            "pr_auc_baseline": round(prev_test, 6),
+            "threshold": None,
+            "train_n": int(len(tr_filled)), "test_n": int(len(te_filled)),
+            "seconds": 0.0,
+        })
+
+    spark = get_spark(master=master, app_name="ais-v2-events")
+    try:
+        for s_name in sets:
+            feats = C.set_features_v2(s_name)
+            for cls in CLASSES:
+                y_val = va_filled[cls].to_numpy(dtype=np.int64)
+                y_test = te_filled[cls].to_numpy(dtype=np.int64)
+                for kind in MODEL_KINDS:
+                    start = time.perf_counter()
+                    if kind == "lgbm":
+                        prob_val = _lgb_prob(tr_filled, va_filled, feats, cls, SEED)
+                        prob_test = _lgb_prob(tr_filled, te_filled, feats, cls, SEED)
+                    else:
+                        prob_val = _spark_prob(spark, kind, tr_filled, va_filled, feats, cls, va_rids)
+                        prob_test = _spark_prob(spark, kind, tr_filled, te_filled, feats, cls, te_rids)
+                    thr, val_f1 = best_f1_threshold(y_val, prob_val)
+                    met = _binary_metrics(y_test, prob_test, thr)
+                    prev = float(y_test.mean()) if len(y_test) else 0.0
+                    row = {
+                        "class": cls,
+                        "model": kind,
+                        "feature_set": s_name,
+                        "prevalence": round(prev, 6),
+                        "prevalence_pct": round(100.0 * prev, 2),
+                        "precision": met["precision"],
+                        "recall": met["recall"],
+                        "f1": met["f1"],
+                        "pr_auc": met["pr_auc"],
+                        "pr_auc_baseline": round(prev, 6),
+                        "threshold": round(float(thr), 6),
+                        "validation_f1_at_threshold": r4(val_f1),
+                        "tp": met["tp"], "fp": met["fp"], "fn": met["fn"],
+                        "train_n": int(len(tr_filled)),
+                        "val_n": int(len(va_filled)),
+                        "test_n": int(len(te_filled)),
+                        "seconds": round(time.perf_counter() - start, 1),
+                    }
+                    models.append(row)
+                    print(
+                        f"[events_v2] {cls:>15} {kind:>6} ({s_name}): "
+                        f"F1={met['f1']:.3f} PR-AUC={met['pr_auc']:.4f} "
+                        f"(prev={prev:.4f}, {row['seconds']}s)",
+                        flush=True,
+                    )
+    finally:
+        spark.stop()
+
+    macro_by_set: dict[str, dict[str, float]] = {}
+    for s_name in sets:
+        macro_by_set[s_name] = {}
+        for kind in MODEL_KINDS:
+            f1s = [r["f1"] for r in models if r["model"] == kind and r.get("feature_set") == s_name]
+            macro_by_set[s_name][kind] = round(float(np.mean(f1s)), 4) if f1s else 0.0
+
+    return {
+        "version": "v2",
+        "profile": profile,
+        "classes": list(CLASSES),
+        "gap_note": GAP_NOTE,
+        "prevalence": prevalence,
+        "census": census,
+        "label_window_s": LABEL_WINDOW_S,
+        "min_lead_s": 60,
+        "label_rule": "strict future (t + 60 s, t + 600 s] (no instantaneous t_hit == t leakage)",
+        "split": {k: [f"{y}-{m:02d}" for y, m in v] for k, v in prof.items()},
+        "sets": list(sets),
+        "counts": {
+            "train_full": int(len(tr_df)), "val_full": int(len(va_df)), "test_full": int(len(te_df)),
+            "train": int(len(tr_filled)), "val": int(len(va_filled)), "test": int(len(te_filled)),
+        },
+        "models": models,
+        "macro_f1": _macro_f1(models),
+        "macro_f1_by_set": macro_by_set,
+        "best_by_class": _best_by_class(models),
+        "notes": _notes(models, prevalence),
+        "generated_at": utc_now_iso(),
+        "stage_seconds": round(time.perf_counter() - t0, 1),
+    }
+
+
 def run_events_stage(
     root: str | Path | None = None,
     existing: Mapping[str, Any] | None = None,
     on_state: Callable[[dict[str, Any]], None] | None = None,
     spark=None,
     master: str = "local[4]",
+    profile: str | None = None,
+    sets: Sequence[str] | None = None,
+    feature_set: str | None = None,
 ) -> dict[str, Any]:
     """Run the multi-model event-classification stage; resumable per model."""
+    if profile is not None:
+        return _run_events_v2_profile(
+            root=root,
+            profile=profile,
+            sets=tuple(sets) if sets is not None else ("A", "E"),
+            master=master if master != "local[4]" else "local[8]",
+        )
     paths = resolve_data_paths(root)
     t0 = time.perf_counter()
     ev, census = load_event_starts(root=root)
-    msg, features, source = load_messages(root=root)
+    msg, features, source = load_messages(root=root, profile=profile, sets=sets, feature_set=feature_set)
     labels = label_messages(msg, ev)
     df = msg[["t", "vessel_id", "month"] + list(features)].copy()
     for cls in CLASSES:

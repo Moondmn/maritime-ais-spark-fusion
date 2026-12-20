@@ -1,754 +1,31 @@
 {
-  "stages": {
-    "verify": {
-      "stage": "verify",
-      "manifest": "/home/joe/Projects/bigData-AIS-project/data/raw/_zenodo_manifest.json",
-      "manifest_record_id": 6323416,
-      "manifest_doi": "10.5281/zenodo.6323416",
-      "expected_files": 7,
-      "checked": 7,
-      "files": [
-        {
-          "key": "ais_static.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/ais_static.zip",
-          "exists": true,
-          "size_bytes": 255019,
-          "expected_size": 255019,
-          "size_ok": true,
-          "md5": "95ae27a368de90f7fe268933bd6abf60",
-          "expected_md5": "95ae27a368de90f7fe268933bd6abf60",
-          "md5_ok": true
-        },
-        {
-          "key": "geodata.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/geodata.zip",
-          "exists": true,
-          "size_bytes": 4857757,
-          "expected_size": 4857757,
-          "size_ok": true,
-          "md5": "680030982d8ac2a426239c107e45325d",
-          "expected_md5": "680030982d8ac2a426239c107e45325d",
-          "md5_ok": true
-        },
-        {
-          "key": "noaa_weather.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/noaa_weather.zip",
-          "exists": true,
-          "size_bytes": 6767534,
-          "expected_size": 6767534,
-          "size_ok": true,
-          "md5": "a638ffa8e7c295a95ffb41740ca3e41f",
-          "expected_md5": "a638ffa8e7c295a95ffb41740ca3e41f",
-          "md5_ok": true
-        },
-        {
-          "key": "unipi_ais_dynamic_2017.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/unipi_ais_dynamic_2017.zip",
-          "exists": true,
-          "size_bytes": 854583585,
-          "expected_size": 854583585,
-          "size_ok": true,
-          "md5": "252dd77be04fd95a3c5d64b4a4e627d0",
-          "expected_md5": "252dd77be04fd95a3c5d64b4a4e627d0",
-          "md5_ok": true
-        },
-        {
-          "key": "unipi_ais_dynamic_2018.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/unipi_ais_dynamic_2018.zip",
-          "exists": true,
-          "size_bytes": 1656068541,
-          "expected_size": 1656068541,
-          "size_ok": true,
-          "md5": "0e2cc40f8b9dfca34448f30330d9917f",
-          "expected_md5": "0e2cc40f8b9dfca34448f30330d9917f",
-          "md5_ok": true
-        },
-        {
-          "key": "unipi_ais_dynamic_2019.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/unipi_ais_dynamic_2019.zip",
-          "exists": true,
-          "size_bytes": 1647538096,
-          "expected_size": 1647538096,
-          "size_ok": true,
-          "md5": "6324faa339497eccdd225291b11287b8",
-          "expected_md5": "6324faa339497eccdd225291b11287b8",
-          "md5_ok": true
-        },
-        {
-          "key": "unipi_ais_dynamic_synopses.zip",
-          "path": "/home/joe/Projects/bigData-AIS-project/data/raw/unipi_ais_dynamic_synopses.zip",
-          "exists": true,
-          "size_bytes": 579946835,
-          "expected_size": 579946835,
-          "size_ok": true,
-          "md5": "cedfdae01c22f33753823b2d549ebc01",
-          "expected_md5": "cedfdae01c22f33753823b2d549ebc01",
-          "md5_ok": true
-        }
-      ],
-      "all_md5_match": true,
-      "all_ok": true,
-      "checks": {
-        "count": 7,
-        "all_present": true,
-        "all_md5_match": true,
-        "all_size_match": true,
-        "offline_cached_manifest": true
-      },
-      "status": "completed",
-      "timing_s": 6.63,
-      "completed_at": "2026-12-19T12:34:57+00:00",
-      "stage_elapsed_s": 6.63
-    },
-    "subset": {
-      "stage": "subset",
-      "year": 2017,
-      "days": {
-        "5": [
-          10,
-          11
-        ],
-        "6": [
-          5,
-          6
-        ],
-        "7": [
-          5,
-          6
-        ]
-      },
-      "per_month": [
-        {
-          "month": "2017-05",
-          "days": [
-            10,
-            11
-          ],
-          "raw_file_rows": 4305035,
-          "raw_rows": 1679462,
-          "vessels": 370,
-          "day_window_ms": [
-            1494374400000,
-            1494547200000
-          ]
-        },
-        {
-          "month": "2017-06",
-          "days": [
-            5,
-            6
-          ],
-          "raw_file_rows": 8107297,
-          "raw_rows": 475787,
-          "vessels": 329,
-          "day_window_ms": [
-            1496620800000,
-            1496793600000
-          ]
-        },
-        {
-          "month": "2017-07",
-          "days": [
-            5,
-            6
-          ],
-          "raw_file_rows": 8340504,
-          "raw_rows": 1226575,
-          "vessels": 356,
-          "day_window_ms": [
-            1499212800000,
-            1499385600000
-          ]
-        }
-      ],
-      "rows_in": 20752836,
-      "rows_out": 3381824,
-      "raw_rows_total": 3381824,
-      "vessels": 701,
-      "reconciliation": [
-        {
-          "step": "monthly 2017 CSVs extracted from raw zip and scanned",
-          "rows_in": 20752836,
-          "rows_out": 20752836,
-          "delta": 0,
-          "reason": "raw file row count before day filter (May, Jun, Jul 2017)"
-        },
-        {
-          "step": "filter to whole consecutive days (UTC)",
-          "rows_in": 20752836,
-          "rows_out": 3381824,
-          "delta": -17371012,
-          "reason": "kept 2017-05-10..11, 2017-06-05..06, 2017-07-05..06"
-        }
-      ],
-      "expected": {
-        "raw_rows_total": 3381824,
-        "per_month": {
-          "2017-05": {
-            "raw_rows": 1679462,
-            "vessels": 370
-          },
-          "2017-06": {
-            "raw_rows": 475787,
-            "vessels": 329
-          },
-          "2017-07": {
-            "raw_rows": 1226575,
-            "vessels": 356
-          }
-        }
-      },
-      "comparison": {
-        "expected_rows_total": 3381824,
-        "actual_rows_total": 3381824,
-        "drift_rows_total": 0,
-        "drift_by_month": {
-          "2017-05": 0,
-          "2017-06": 0,
-          "2017-07": 0
-        }
-      },
-      "checks": {
-        "rows_match_expected": true,
-        "months": [
-          5,
-          6,
-          7
-        ],
-        "columns": [
-          "t",
-          "vessel_id",
-          "lon",
-          "lat",
-          "heading",
-          "speed",
-          "course",
-          "month"
-        ],
-        "compression": "zstd",
-        "output_exists": true,
-        "output_bytes": 35688634
-      },
-      "output": "/home/joe/Projects/bigData-AIS-project/data/work/raw/subset.parquet",
-      "status": "completed",
-      "timing_s": 7.339,
-      "completed_at": "2026-12-19T12:35:04+00:00",
-      "stage_elapsed_s": 7.339
-    },
-    "clean": {
-      "stage": "clean",
-      "rules": [
-        {
-          "rule": "duplicate (t, vessel_id)",
-          "removed": 1942826
-        },
-        {
-          "rule": "invalid position (null/out of bbox)",
-          "removed": 0
-        },
-        {
-          "rule": "speed > 60.0 kn (capped, not removed)",
-          "affected": 156
-        },
-        {
-          "rule": "segment < 5 messages",
-          "removed": 11798
-        }
-      ],
-      "rows_in": 3381824,
-      "rows_out": 1427200,
-      "rows_raw": 3381824,
-      "rows_final": 1427200,
-      "removal_pct": 57.8,
-      "reconciliation": [
-        {
-          "step": "raw subset -> deduplicate (t, vessel_id)",
-          "rows_in": 3381824,
-          "rows_out": 1438998,
-          "delta": -1942826,
-          "reason": "duplicate messages relayed by multiple receivers; kept one"
-        },
-        {
-          "step": "dedup -> bbox filter",
-          "rows_in": 1438998,
-          "rows_out": 1438998,
-          "delta": 0,
-          "reason": "drop null/out-of-bbox positions (lon 22.99-24.03, lat 37.44-38.05)"
-        },
-        {
-          "step": "bbox -> speed cap",
-          "rows_in": 1438998,
-          "rows_out": 1438998,
-          "delta": 0,
-          "reason": "speed > 60.0 kn capped in place (156 rows affected)"
-        },
-        {
-          "step": "speed cap -> drop short segments",
-          "rows_in": 1438998,
-          "rows_out": 1427200,
-          "delta": -11798,
-          "reason": "drop segments with < 5 messages"
-        }
-      ],
-      "expected": {
-        "rows_raw": 3381824,
-        "duplicate_removed": 1942826,
-        "invalid_position_removed": 0,
-        "speed_capped": 156,
-        "short_segment_removed": 11798,
-        "rows_final": 1427200
-      },
-      "comparison": {
-        "actual": {
-          "rows_raw": 3381824,
-          "duplicate_removed": 1942826,
-          "invalid_position_removed": 0,
-          "speed_capped": 156,
-          "short_segment_removed": 11798,
-          "rows_final": 1427200
-        },
-        "expected": {
-          "rows_raw": 3381824,
-          "duplicate_removed": 1942826,
-          "invalid_position_removed": 0,
-          "speed_capped": 156,
-          "short_segment_removed": 11798,
-          "rows_final": 1427200
-        },
-        "drift": {
-          "rows_raw": 0,
-          "duplicate_removed": 0,
-          "invalid_position_removed": 0,
-          "speed_capped": 0,
-          "short_segment_removed": 0,
-          "rows_final": 0
-        }
-      },
-      "checks": {
-        "reconciles": true,
-        "rows_match_expected": true,
-        "all_rules_match_expected": true,
-        "zero_duplicate_keys": true,
-        "all_rows_in_bbox": true,
-        "all_speeds_capped": true,
-        "bbox": {
-          "lon": [
-            22.99,
-            24.03
-          ],
-          "lat": [
-            37.44,
-            38.05
-          ]
-        },
-        "segment_gap_s": 600,
-        "min_segment_msgs": 5,
-        "speed_cap_kn": 60.0,
-        "dedup_tiebreak": "ascending (lon, lat, heading, speed, course), nulls last",
-        "output_exists": true,
-        "output_bytes": 16927995
-      },
-      "output": "/home/joe/Projects/bigData-AIS-project/data/work/clean/clean.parquet",
-      "status": "completed",
-      "timing_s": 16.552,
-      "completed_at": "2026-12-19T12:35:21+00:00",
-      "stage_elapsed_s": 16.547
-    },
-    "fuse": {
-      "stage": "fuse",
-      "joins": [
-        {
-          "join": "vessel metadata (left join on vessel_id)",
-          "rows": 1427200,
-          "rows_ok": true,
-          "matched_pct": 81.8,
-          "country_matched_pct": 83.7
-        },
-        {
-          "join": "geography (nearest harbour + territorial waters)",
-          "rows": 1427200,
-          "rows_ok": true,
-          "matched_pct": 100.0,
-          "harbour_median_km": 1.28,
-          "harbour_p95_km": 8.88,
-          "in_waters_pct": 100.0
-        },
-        {
-          "join": "weather (latest record at or before message)",
-          "rows": 1427200,
-          "rows_ok": true,
-          "matched_pct": 100.0,
-          "direction": "backward (at or before)",
-          "tolerance_ms": 10800000,
-          "unmatched_rows": 0,
-          "min_age_ms": 0,
-          "max_age_ms": 10799000,
-          "per_month": [
-            {
-              "month": "2017-05",
-              "rows": 521503,
-              "weather_match_pct": 100.0,
-              "weather_direction": "backward (at or before)",
-              "min_age_ms": 0,
-              "max_age_ms": 10799000
-            },
-            {
-              "month": "2017-06",
-              "rows": 423491,
-              "weather_match_pct": 100.0,
-              "weather_direction": "backward (at or before)",
-              "min_age_ms": 0,
-              "max_age_ms": 10799000
-            },
-            {
-              "month": "2017-07",
-              "rows": 482206,
-              "weather_match_pct": 100.0,
-              "weather_direction": "backward (at or before)",
-              "min_age_ms": 0,
-              "max_age_ms": 10799000
-            }
-          ],
-          "weather_sources": [
-            {
-              "month": "2017-05",
-              "weather_file": "/home/joe/Projects/bigData-AIS-project/data/external/weather/noaa_weather/2017/may/noaa_weather_may2017_v2.shp",
-              "weather_records": 11160,
-              "weather_points": 45,
-              "weather_timestamps": 248
-            },
-            {
-              "month": "2017-06",
-              "weather_file": "/home/joe/Projects/bigData-AIS-project/data/external/weather/noaa_weather/2017/jun/noaa_weather_jun2017_v2.shp",
-              "weather_records": 10800,
-              "weather_points": 45,
-              "weather_timestamps": 240
-            },
-            {
-              "month": "2017-07",
-              "weather_file": "/home/joe/Projects/bigData-AIS-project/data/external/weather/noaa_weather/2017/jul/noaa_weather_jul2017_v2.shp",
-              "weather_records": 11160,
-              "weather_points": 45,
-              "weather_timestamps": 248
-            }
-          ]
-        }
-      ],
-      "rows_in": 1427200,
-      "rows_out": 1427200,
-      "rows_preserved": true,
-      "reconciliation": [
-        {
-          "step": "clean -> fused (static + geography + weather left joins)",
-          "rows_in": 1427200,
-          "rows_out": 1427200,
-          "delta": 0,
-          "reason": "left joins only; every clean message retained exactly once"
-        }
-      ],
-      "weather": {
-        "direction": "backward (at or before)",
-        "tolerance_ms": 10800000,
-        "tolerance_hours": 3.0,
-        "matched_pct": 100.0,
-        "monthly_grid_source": true,
-        "nearest_grid_point": "3-D unit-sphere KDTree on rounded (lon,lat) weather points"
-      },
-      "expected": {
-        "rows": 1427200,
-        "vessels": 640,
-        "static_matched_pct": 81.8,
-        "geo_matched_pct": 100.0,
-        "weather_matched_pct": 100.0
-      },
-      "comparison": {
-        "actual": {
-          "rows": 1427200,
-          "vessels": 640,
-          "static_matched_pct": 81.8,
-          "geo_matched_pct": 100.0,
-          "weather_matched_pct": 100.0
-        },
-        "expected": {
-          "rows": 1427200,
-          "vessels": 640,
-          "static_matched_pct": 81.8,
-          "geo_matched_pct": 100.0,
-          "weather_matched_pct": 100.0
-        },
-        "drift": {
-          "rows": 0,
-          "vessels": 0,
-          "static_matched_pct": 0.0,
-          "geo_matched_pct": 0.0,
-          "weather_matched_pct": 0.0
-        }
-      },
-      "checks": {
-        "rows_preserved": true,
-        "weather_matched_100pct": true,
-        "weather_never_future": true,
-        "weather_within_tolerance": true,
-        "geo_matched_100pct": true,
-        "static_matched_pct": 81.8,
-        "output_exists": true,
-        "output_bytes": 27363084
-      },
-      "output": "/home/joe/Projects/bigData-AIS-project/data/work/fused/fused.parquet",
-      "status": "completed",
-      "timing_s": 11.249,
-      "completed_at": "2026-12-19T12:35:32+00:00",
-      "stage_elapsed_s": 11.225
-    },
-    "samples": {
-      "stage": "samples",
-      "rows_in": 1427200,
-      "rows_out": 1427200,
-      "vessels": 640,
-      "segments": 6055,
-      "coverage": [
-        {
-          "horizon": "p900",
-          "horizon_s": 900,
-          "horizon_min": 15,
-          "coverage_pct": 84.3,
-          "rows_with_target": 1202960,
-          "rows_without_future": 224240
-        },
-        {
-          "horizon": "p1800",
-          "horizon_s": 1800,
-          "horizon_min": 30,
-          "coverage_pct": 77.0,
-          "rows_with_target": 1099322,
-          "rows_without_future": 327878
-        },
-        {
-          "horizon": "p3600",
-          "horizon_s": 3600,
-          "horizon_min": 60,
-          "coverage_pct": 65.9,
-          "rows_with_target": 940562,
-          "rows_without_future": 486638
-        }
-      ],
-      "leakage_checks": [
-        {
-          "horizon": "p900",
-          "horizon_s": 900,
-          "direction": "forward",
-          "tolerance_ms": 60000,
-          "dt_min_ms": 0.0,
-          "dt_max_ms": 60000.0,
-          "dt_min_s": 0.0,
-          "dt_max_s": 60.0,
-          "target_null_consistent": true,
-          "leakage_ok": true
-        },
-        {
-          "horizon": "p1800",
-          "horizon_s": 1800,
-          "direction": "forward",
-          "tolerance_ms": 60000,
-          "dt_min_ms": 0.0,
-          "dt_max_ms": 60000.0,
-          "dt_min_s": 0.0,
-          "dt_max_s": 60.0,
-          "target_null_consistent": true,
-          "leakage_ok": true
-        },
-        {
-          "horizon": "p3600",
-          "horizon_s": 3600,
-          "direction": "forward",
-          "tolerance_ms": 60000,
-          "dt_min_ms": 0.0,
-          "dt_max_ms": 60000.0,
-          "dt_min_s": 0.0,
-          "dt_max_s": 60.0,
-          "target_null_consistent": true,
-          "leakage_ok": true
-        }
-      ],
-      "all_horizons_present_pct": 61.0,
-      "feature_leakage_checks": {
-        "trailing_only_by_construction": true,
-        "first_row_null_features": [
-          "dt_prev",
-          "dlat",
-          "dlon",
-          "dspeed",
-          "dcourse"
-        ],
-        "first_row_nulls_ok": true,
-        "first_row_speed_roll5_ok": true,
-        "msg_idx_min": 0,
-        "hour_utc_ok": true,
-        "shiptype_code_missing_sentinel": -1,
-        "shiptype_code_present": true,
-        "in_territorial_waters_bool": true
-      },
-      "target_policy": "rows lacking a future target are kept with null target columns",
-      "dead_reckoning": {
-        "units": "speed kn -> m/s factor 1852/3600; flat-earth 111320 m/deg",
-        "null_speed_or_course": "treated as 0 (no drift)",
-        "residual_km_per_deg": 111.32
-      },
-      "dt_units": "milliseconds (matched_t - t - horizon_ms); old guide stored seconds",
-      "reconciliation": [
-        {
-          "step": "fused -> samples (features + targets)",
-          "rows_in": 1427200,
-          "rows_out": 1427200,
-          "delta": 0,
-          "reason": "no rows dropped; rows without future targets retained with nulls"
-        }
-      ],
-      "expected": {
-        "rows": 1427200,
-        "vessels": 640,
-        "segments": 6055,
-        "coverage_pct": {
-          "p900": 84.3,
-          "p1800": 77.0,
-          "p3600": 65.9
-        },
-        "rows_without_future": {
-          "p900": 224240,
-          "p1800": 327878,
-          "p3600": 486638
-        },
-        "all_horizons_present_pct": 61.0
-      },
-      "comparison": {
-        "actual": {
-          "rows": 1427200,
-          "vessels": 640,
-          "segments": 6055,
-          "coverage_pct": {
-            "p900": 84.3,
-            "p1800": 77.0,
-            "p3600": 65.9
-          },
-          "all_horizons_present_pct": 61.0
-        },
-        "expected": {
-          "rows": 1427200,
-          "vessels": 640,
-          "segments": 6055,
-          "coverage_pct": {
-            "p900": 84.3,
-            "p1800": 77.0,
-            "p3600": 65.9
-          },
-          "rows_without_future": {
-            "p900": 224240,
-            "p1800": 327878,
-            "p3600": 486638
-          },
-          "all_horizons_present_pct": 61.0
-        },
-        "drift": {
-          "rows": 0,
-          "vessels": 0,
-          "segments": 0,
-          "all_horizons_present_pct": 0.0,
-          "coverage_pct": {
-            "p900": 0.0,
-            "p1800": 0.0,
-            "p3600": 0.0
-          }
-        }
-      },
-      "checks": {
-        "rows_preserved": true,
-        "rows_match_expected": true,
-        "all_target_leakage_checks_ok": true,
-        "all_rows_kept_with_nulls": true,
-        "sample_columns": [
-          "t",
-          "vessel_id",
-          "lon",
-          "lat",
-          "heading",
-          "speed",
-          "course",
-          "month",
-          "segment_id",
-          "country",
-          "shiptype",
-          "shiptype_code",
-          "dist_nearest_harbour_km",
-          "nearest_harbour",
-          "in_territorial_waters",
-          "tmp_c",
-          "wspd",
-          "ugrd",
-          "vgrd",
-          "rh",
-          "prmsl",
-          "apcp",
-          "dt_prev",
-          "dlat",
-          "dlon",
-          "dspeed",
-          "dcourse",
-          "speed_roll5",
-          "msg_idx",
-          "hour",
-          "p900_lat",
-          "p900_lon",
-          "p900_dt",
-          "dr_p900_lat",
-          "dr_p900_lon",
-          "res_p900_north_km",
-          "res_p900_east_km",
-          "p1800_lat",
-          "p1800_lon",
-          "p1800_dt",
-          "dr_p1800_lat",
-          "dr_p1800_lon",
-          "res_p1800_north_km",
-          "res_p1800_east_km",
-          "p3600_lat",
-          "p3600_lon",
-          "p3600_dt",
-          "dr_p3600_lat",
-          "dr_p3600_lon",
-          "res_p3600_north_km",
-          "res_p3600_east_km"
-        ],
-        "output_exists": true,
-        "output_bytes": 106383653
-      },
-      "output": "/home/joe/Projects/bigData-AIS-project/data/work/samples/samples.parquet",
-      "status": "completed",
-      "timing_s": 5.485,
-      "completed_at": "2026-12-19T12:35:38+00:00",
-      "stage_elapsed_s": 5.463
-    }
-  },
-  "project": {
-    "title": "Scalable Maritime Data Fusion, Vessel Trajectory Prediction and Behaviour Analytics Using Apache Spark",
-    "root": "/home/joe/Projects/bigData-AIS-project",
-    "python": "3.12.16"
+  "version": "v2",
+  "profile": "full_16m",
+  "split": {
+    "train": [
+      "2018-01",
+      "2018-02",
+      "2018-03",
+      "2018-04",
+      "2018-05",
+      "2018-06",
+      "2018-07",
+      "2018-08",
+      "2018-09",
+      "2018-10"
+    ],
+    "val": [
+      "2018-11",
+      "2018-12"
+    ],
+    "test": [
+      "2019-01",
+      "2019-04",
+      "2019-07",
+      "2019-10"
+    ]
   },
   "config": {
-    "year": 2017,
-    "guide_days": {
-      "5": [
-        10,
-        11
-      ],
-      "6": [
-        5,
-        6
-      ],
-      "7": [
-        5,
-        6
-      ]
-    },
     "bbox": {
       "lon": [
         22.99,
@@ -759,483 +36,788 @@
         38.05
       ]
     },
-    "segment_gap_s": 600,
-    "min_segment_msgs": 5,
-    "horizons_s": [
-      900,
-      1800,
-      3600
-    ],
-    "horizon_labels": {
-      "900": "p900",
-      "1800": "p1800",
-      "3600": "p3600"
+    "segment_gap_s": 1800,
+    "resample_step_s": 180,
+    "max_interp_gap_s": 600,
+    "history_steps": 10,
+    "horizon_steps": {
+      "p900": 5,
+      "p1800": 10,
+      "p3600": 20
     },
-    "speed_cap_kn": 60.0,
-    "seed": 42,
-    "target_tolerance_ms": 60000,
+    "speed_max_valid_kn": 50.0,
+    "empirical_speed_max_kn": 50.0,
+    "local_tz": "Europe/Athens",
     "gfs_tolerance_s": 10800,
-    "gfs_tolerance_direction": "backward-only (at or before message; never future)",
-    "spark": {
-      "master": "local[4]",
-      "driver_memory": "3g",
-      "shuffle_partitions": 8,
-      "ui_enabled": false
+    "static_unique_vessels": 6228
+  },
+  "months_completed": 16,
+  "months_expected": 16,
+  "totals": {
+    "raw_rows": 131202282,
+    "clean_rows": 79111204,
+    "resampled_rows": 15535476,
+    "parquet_mb": 3303.23,
+    "compression_vs_raw": 8.45,
+    "all_checks_ok": true
+  },
+  "static_registry_unique_vessels": 6228,
+  "months_v2": [
+    {
+      "year": 2018,
+      "month": 1,
+      "label": "2018-01",
+      "raw_rows": 5458182,
+      "clean_rows": 2871045,
+      "resampled_rows": 581224,
+      "compression_vs_raw": 9.39,
+      "parquet_bytes": 136055361,
+      "parquet_mb": 129.75,
+      "extract_s": 1.29,
+      "clean_s": 13.35,
+      "fuse_resample_s": 34.16,
+      "total_s": 51.04,
+      "audit": {
+        "rows": 581224,
+        "vessels": 627,
+        "segments": 5141,
+        "max_speed": 40.6219512195122,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 156,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.404303842641228,
+        "std_harbour_km": 3.0126936602139334,
+        "pct_piraeus_port": 0.12422233080533494,
+        "vis_cov": 0.9949279451639987,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 458627,
+        "n_valid_p900": 422464,
+        "n_valid_p1800": 411710,
+        "n_valid_p3600": 396635,
+        "n_p3600_underway": 26420,
+        "n_maneuver": 53020
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=01"
     },
-    "feature_sets": {
-      "A": [
-        "speed",
-        "course",
-        "heading",
-        "dlat",
-        "dlon",
-        "dspeed",
-        "dcourse",
-        "dt_prev",
-        "speed_roll5",
-        "msg_idx",
-        "hour",
-        "lat",
-        "lon"
-      ],
-      "B": [
-        "shiptype"
-      ],
-      "C": [
-        "dist_nearest_harbour_km",
-        "in_territorial_waters"
-      ],
-      "D": [
-        "tmp_c",
-        "wspd",
-        "ugrd",
-        "vgrd",
-        "rh",
-        "prmsl",
-        "apcp"
-      ],
-      "E": [
-        "speed",
-        "course",
-        "heading",
-        "dlat",
-        "dlon",
-        "dspeed",
-        "dcourse",
-        "dt_prev",
-        "speed_roll5",
-        "msg_idx",
-        "hour",
-        "lat",
-        "lon",
-        "shiptype",
-        "dist_nearest_harbour_km",
-        "in_territorial_waters",
-        "tmp_c",
-        "wspd",
-        "ugrd",
-        "vgrd",
-        "rh",
-        "prmsl",
-        "apcp"
-      ]
+    {
+      "year": 2018,
+      "month": 2,
+      "label": "2018-02",
+      "raw_rows": 5562330,
+      "clean_rows": 2818111,
+      "resampled_rows": 526790,
+      "compression_vs_raw": 10.56,
+      "parquet_bytes": 123897472,
+      "parquet_mb": 118.16,
+      "extract_s": 1.36,
+      "clean_s": 7.89,
+      "fuse_resample_s": 27.09,
+      "total_s": 36.41,
+      "audit": {
+        "rows": 526790,
+        "vessels": 639,
+        "segments": 5037,
+        "max_speed": 34.666666666666664,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 661,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.3784158555716703,
+        "std_harbour_km": 3.422080957107702,
+        "pct_piraeus_port": 0.11280396362877047,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 412875,
+        "n_valid_p900": 379187,
+        "n_valid_p1800": 368455,
+        "n_valid_p3600": 353214,
+        "n_p3600_underway": 22221,
+        "n_maneuver": 47259
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=02"
+    },
+    {
+      "year": 2018,
+      "month": 3,
+      "label": "2018-03",
+      "raw_rows": 6338935,
+      "clean_rows": 3488703,
+      "resampled_rows": 632063,
+      "compression_vs_raw": 10.03,
+      "parquet_bytes": 145718672,
+      "parquet_mb": 138.97,
+      "extract_s": 1.68,
+      "clean_s": 7.83,
+      "fuse_resample_s": 36.17,
+      "total_s": 45.78,
+      "audit": {
+        "rows": 632063,
+        "vessels": 744,
+        "segments": 6511,
+        "max_speed": 37.87682119205298,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 423,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.404042787247512,
+        "std_harbour_km": 3.024430176919288,
+        "pct_piraeus_port": 0.13506565010133484,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 490889,
+        "n_valid_p900": 449080,
+        "n_valid_p1800": 436215,
+        "n_valid_p3600": 417965,
+        "n_p3600_underway": 21627,
+        "n_maneuver": 54756
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=03"
+    },
+    {
+      "year": 2018,
+      "month": 4,
+      "label": "2018-04",
+      "raw_rows": 7608586,
+      "clean_rows": 4695643,
+      "resampled_rows": 836610,
+      "compression_vs_raw": 9.09,
+      "parquet_bytes": 184583991,
+      "parquet_mb": 176.03,
+      "extract_s": 1.9,
+      "clean_s": 9.79,
+      "fuse_resample_s": 37.0,
+      "total_s": 48.8,
+      "audit": {
+        "rows": 836610,
+        "vessels": 837,
+        "segments": 5934,
+        "max_speed": 42.256521739130434,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 752,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.441483495434448,
+        "std_harbour_km": 3.057712088873287,
+        "pct_piraeus_port": 0.12980839339716235,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 678693,
+        "n_valid_p900": 630001,
+        "n_valid_p1800": 615962,
+        "n_valid_p3600": 595405,
+        "n_p3600_underway": 29627,
+        "n_maneuver": 60774
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=04"
+    },
+    {
+      "year": 2018,
+      "month": 5,
+      "label": "2018-05",
+      "raw_rows": 7469644,
+      "clean_rows": 4514134,
+      "resampled_rows": 908515,
+      "compression_vs_raw": 8.22,
+      "parquet_bytes": 207977519,
+      "parquet_mb": 198.34,
+      "extract_s": 1.88,
+      "clean_s": 9.81,
+      "fuse_resample_s": 39.87,
+      "total_s": 51.66,
+      "audit": {
+        "rows": 908515,
+        "vessels": 974,
+        "segments": 7489,
+        "max_speed": 46.082,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 1132,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.2717959448847296,
+        "std_harbour_km": 3.1828367121673673,
+        "pct_piraeus_port": 0.13641822094296738,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 714425,
+        "n_valid_p900": 657138,
+        "n_valid_p1800": 641905,
+        "n_valid_p3600": 618972,
+        "n_p3600_underway": 29078,
+        "n_maneuver": 65222
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=05"
+    },
+    {
+      "year": 2018,
+      "month": 6,
+      "label": "2018-06",
+      "raw_rows": 8815515,
+      "clean_rows": 5843435,
+      "resampled_rows": 1185495,
+      "compression_vs_raw": 7.44,
+      "parquet_bytes": 267011455,
+      "parquet_mb": 254.64,
+      "extract_s": 2.19,
+      "clean_s": 12.03,
+      "fuse_resample_s": 44.65,
+      "total_s": 60.55,
+      "audit": {
+        "rows": 1185495,
+        "vessels": 1164,
+        "segments": 9024,
+        "max_speed": 49.67,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 645,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.2913015896034805,
+        "std_harbour_km": 3.354229682131429,
+        "pct_piraeus_port": 0.11624764338947022,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 941558,
+        "n_valid_p900": 865823,
+        "n_valid_p1800": 845457,
+        "n_valid_p3600": 813529,
+        "n_p3600_underway": 44857,
+        "n_maneuver": 91736
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=06"
+    },
+    {
+      "year": 2018,
+      "month": 7,
+      "label": "2018-07",
+      "raw_rows": 13813130,
+      "clean_rows": 8012558,
+      "resampled_rows": 1394573,
+      "compression_vs_raw": 9.9,
+      "parquet_bytes": 311166752,
+      "parquet_mb": 296.75,
+      "extract_s": 3.37,
+      "clean_s": 18.21,
+      "fuse_resample_s": 49.47,
+      "total_s": 73.1,
+      "audit": {
+        "rows": 1394573,
+        "vessels": 1292,
+        "segments": 7263,
+        "max_speed": 49.75,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 2046,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.5057829223918224,
+        "std_harbour_km": 3.4587309609536034,
+        "pct_piraeus_port": 0.08135178294718168,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 1186583,
+        "n_valid_p900": 1115114,
+        "n_valid_p1800": 1093913,
+        "n_valid_p3600": 1057799,
+        "n_p3600_underway": 78905,
+        "n_maneuver": 108712
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=07"
+    },
+    {
+      "year": 2018,
+      "month": 8,
+      "label": "2018-08",
+      "raw_rows": 13359220,
+      "clean_rows": 7516488,
+      "resampled_rows": 1253371,
+      "compression_vs_raw": 10.66,
+      "parquet_bytes": 276651882,
+      "parquet_mb": 263.84,
+      "extract_s": 3.29,
+      "clean_s": 18.2,
+      "fuse_resample_s": 46.75,
+      "total_s": 68.46,
+      "audit": {
+        "rows": 1253371,
+        "vessels": 1110,
+        "segments": 6437,
+        "max_speed": 42.1,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 2373,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.5127734260616954,
+        "std_harbour_km": 3.4520905984064245,
+        "pct_piraeus_port": 0.09802923475970005,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 1079221,
+        "n_valid_p900": 1021402,
+        "n_valid_p1800": 1002868,
+        "n_valid_p3600": 970518,
+        "n_p3600_underway": 73214,
+        "n_maneuver": 101558
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=08"
+    },
+    {
+      "year": 2018,
+      "month": 9,
+      "label": "2018-09",
+      "raw_rows": 12759118,
+      "clean_rows": 7536992,
+      "resampled_rows": 1321266,
+      "compression_vs_raw": 9.66,
+      "parquet_bytes": 292779569,
+      "parquet_mb": 279.22,
+      "extract_s": 3.03,
+      "clean_s": 17.53,
+      "fuse_resample_s": 50.21,
+      "total_s": 70.94,
+      "audit": {
+        "rows": 1321266,
+        "vessels": 1098,
+        "segments": 7506,
+        "max_speed": 49.8,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 1346,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.430412914541463,
+        "std_harbour_km": 3.135437560250928,
+        "pct_piraeus_port": 0.10258191764565197,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 1083949,
+        "n_valid_p900": 1008285,
+        "n_valid_p1800": 988755,
+        "n_valid_p3600": 956423,
+        "n_p3600_underway": 56827,
+        "n_maneuver": 88335
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=09"
+    },
+    {
+      "year": 2018,
+      "month": 10,
+      "label": "2018-10",
+      "raw_rows": 8362095,
+      "clean_rows": 5430730,
+      "resampled_rows": 1081398,
+      "compression_vs_raw": 7.73,
+      "parquet_bytes": 237349041,
+      "parquet_mb": 226.35,
+      "extract_s": 1.97,
+      "clean_s": 10.9,
+      "fuse_resample_s": 42.69,
+      "total_s": 55.67,
+      "audit": {
+        "rows": 1081398,
+        "vessels": 1020,
+        "segments": 7437,
+        "max_speed": 41.32,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 110,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.4326594309170857,
+        "std_harbour_km": 3.0444559332180066,
+        "pct_piraeus_port": 0.10491511913282621,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 854919,
+        "n_valid_p900": 785137,
+        "n_valid_p1800": 768247,
+        "n_valid_p3600": 743746,
+        "n_p3600_underway": 38630,
+        "n_maneuver": 77289
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=10"
+    },
+    {
+      "year": 2018,
+      "month": 11,
+      "label": "2018-11",
+      "raw_rows": 5123636,
+      "clean_rows": 2885155,
+      "resampled_rows": 658758,
+      "compression_vs_raw": 7.78,
+      "parquet_bytes": 146003419,
+      "parquet_mb": 139.24,
+      "extract_s": 1.26,
+      "clean_s": 6.18,
+      "fuse_resample_s": 29.49,
+      "total_s": 37.01,
+      "audit": {
+        "rows": 658758,
+        "vessels": 806,
+        "segments": 6549,
+        "max_speed": 48.66428571428572,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 4188,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.2982755546595413,
+        "std_harbour_km": 3.410404217262119,
+        "pct_piraeus_port": 0.09931264591853153,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 500708,
+        "n_valid_p900": 455168,
+        "n_valid_p1800": 443230,
+        "n_valid_p3600": 425998,
+        "n_p3600_underway": 22961,
+        "n_maneuver": 53805
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=11"
+    },
+    {
+      "year": 2018,
+      "month": 12,
+      "label": "2018-12",
+      "raw_rows": 4690581,
+      "clean_rows": 2921127,
+      "resampled_rows": 667663,
+      "compression_vs_raw": 7.03,
+      "parquet_bytes": 146039406,
+      "parquet_mb": 139.27,
+      "extract_s": 1.14,
+      "clean_s": 5.9,
+      "fuse_resample_s": 33.13,
+      "total_s": 40.25,
+      "audit": {
+        "rows": 667663,
+        "vessels": 797,
+        "segments": 7551,
+        "max_speed": 49.44963235294118,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 11930,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.309647752915058,
+        "std_harbour_km": 3.196751064783998,
+        "pct_piraeus_port": 0.09749229776099619,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 496028,
+        "n_valid_p900": 447281,
+        "n_valid_p1800": 433913,
+        "n_valid_p3600": 415699,
+        "n_p3600_underway": 21027,
+        "n_maneuver": 54552
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2018/month=12"
+    },
+    {
+      "year": 2019,
+      "month": 1,
+      "label": "2019-01",
+      "raw_rows": 4480731,
+      "clean_rows": 2546512,
+      "resampled_rows": 606470,
+      "compression_vs_raw": 7.39,
+      "parquet_bytes": 133575875,
+      "parquet_mb": 127.39,
+      "extract_s": 1.15,
+      "clean_s": 5.58,
+      "fuse_resample_s": 30.34,
+      "total_s": 37.14,
+      "audit": {
+        "rows": 606470,
+        "vessels": 739,
+        "segments": 6893,
+        "max_speed": 34.1,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 6397,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.3511273739886716,
+        "std_harbour_km": 3.1867707197027033,
+        "pct_piraeus_port": 0.10923046482101341,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 454846,
+        "n_valid_p900": 412207,
+        "n_valid_p1800": 400820,
+        "n_valid_p3600": 384559,
+        "n_p3600_underway": 22133,
+        "n_maneuver": 52602
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=01"
+    },
+    {
+      "year": 2019,
+      "month": 4,
+      "label": "2019-04",
+      "raw_rows": 7139650,
+      "clean_rows": 4666787,
+      "resampled_rows": 1008789,
+      "compression_vs_raw": 7.08,
+      "parquet_bytes": 224557168,
+      "parquet_mb": 214.15,
+      "extract_s": 1.8,
+      "clean_s": 8.87,
+      "fuse_resample_s": 41.45,
+      "total_s": 52.23,
+      "audit": {
+        "rows": 1008789,
+        "vessels": 996,
+        "segments": 7711,
+        "max_speed": 43.82142857142857,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 715,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.436937243222523,
+        "std_harbour_km": 3.086697579199725,
+        "pct_piraeus_port": 0.10967010940840949,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 786614,
+        "n_valid_p900": 718721,
+        "n_valid_p1800": 701035,
+        "n_valid_p3600": 675639,
+        "n_p3600_underway": 34672,
+        "n_maneuver": 73379
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=04"
+    },
+    {
+      "year": 2019,
+      "month": 7,
+      "label": "2019-07",
+      "raw_rows": 9276166,
+      "clean_rows": 6223427,
+      "resampled_rows": 1282593,
+      "compression_vs_raw": 7.23,
+      "parquet_bytes": 282656382,
+      "parquet_mb": 269.56,
+      "extract_s": 2.27,
+      "clean_s": 12.93,
+      "fuse_resample_s": 51.75,
+      "total_s": 67.11,
+      "audit": {
+        "rows": 1282593,
+        "vessels": 1371,
+        "segments": 10029,
+        "max_speed": 42.553125,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 2800,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.2603590265171887,
+        "std_harbour_km": 3.1566531258310753,
+        "pct_piraeus_port": 0.1289738833753186,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 1018371,
+        "n_valid_p900": 932240,
+        "n_valid_p1800": 907193,
+        "n_valid_p3600": 868348,
+        "n_p3600_underway": 50155,
+        "n_maneuver": 103962
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=07"
+    },
+    {
+      "year": 2019,
+      "month": 10,
+      "label": "2019-10",
+      "raw_rows": 10944763,
+      "clean_rows": 7140357,
+      "resampled_rows": 1589898,
+      "compression_vs_raw": 6.88,
+      "parquet_bytes": 347676909,
+      "parquet_mb": 331.57,
+      "extract_s": 2.78,
+      "clean_s": 15.39,
+      "fuse_resample_s": 56.52,
+      "total_s": 74.86,
+      "audit": {
+        "rows": 1589898,
+        "vessels": 1193,
+        "segments": 9563,
+        "max_speed": 42.7,
+        "min_speed": 0.0,
+        "n_speed_60": 0,
+        "n_speed_null": 2711,
+        "max_abs_dcourse": 180.0,
+        "std_island_km": 2.575116744087698,
+        "std_harbour_km": 2.979837589946695,
+        "pct_piraeus_port": 0.0803215049015723,
+        "vis_cov": 1.0,
+        "gust_cov": 1.0,
+        "min_wx_age_ms": 0,
+        "max_wx_age_ms": 11340000,
+        "n_valid_hist": 1266809,
+        "n_valid_p900": 1163864,
+        "n_valid_p1800": 1140390,
+        "n_valid_p3600": 1103386,
+        "n_p3600_underway": 60686,
+        "n_maneuver": 99196
+      },
+      "checks": {
+        "zero_fake_speed_60": true,
+        "max_speed_le_50": true,
+        "max_abs_dcourse_le_180": true,
+        "weather_backward_valid": true,
+        "geo_non_constant": true
+      },
+      "all_checks_ok": true,
+      "output_dir": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled/year=2019/month=10"
     }
-  },
-  "nist_activity_tags": {
-    "framework": "NIST Big Data Reference Architecture (NIST SP 1500-6r2)",
-    "by_stage": {
-      "verify": [
-        "Data Provider",
-        "Security and Privacy",
-        "Management"
-      ],
-      "subset": [
-        "Data Provider",
-        "Collection",
-        "Curation"
-      ],
-      "clean": [
-        "Data Curation",
-        "Data Preparation",
-        "Quality"
-      ],
-      "fuse": [
-        "Data Integration",
-        "Data Fusion",
-        "Enrichment"
-      ],
-      "samples": [
-        "Analytics",
-        "Feature Engineering",
-        "Modeling Preparation"
-      ]
-    },
-    "roles": {
-      "System Orchestrator": "src/ais/pipeline.py (ordered stages, --resume, JSON report)",
-      "Data Provider": "raw Zenodo archives + cached _zenodo_manifest.json + DuckDB subset",
-      "Application Provider": "src/ais/data_pipeline.py stage modules",
-      "Framework Provider": "PySpark local[4] 3g shuffle=8, DuckDB, pandas/pyarrow/numpy",
-      "Data Consumer": "data/work/*.parquet artifacts + reports/pipeline.json",
-      "Security and Privacy": "offline cached manifest, MD5 verification, raw data untouched, anonymized ids",
-      "Management": "row reconciliation, match rates, leakage checks, checksums, timings"
-    }
-  },
-  "artifacts": {
-    "subset": "/home/joe/Projects/bigData-AIS-project/data/work/raw/subset.parquet",
-    "clean": "/home/joe/Projects/bigData-AIS-project/data/work/clean/clean.parquet",
-    "fused": "/home/joe/Projects/bigData-AIS-project/data/work/fused/fused.parquet",
-    "samples": "/home/joe/Projects/bigData-AIS-project/data/work/samples/samples.parquet",
-    "report": "/home/joe/Projects/bigData-AIS-project/reports/pipeline.json"
-  },
-  "generated_at": "2026-12-19T12:35:47+00:00",
-  "updated_at": "2026-12-19T12:35:47+00:00",
-  "raw_checksums": {
-    "ais_static.zip": {
-      "md5": "95ae27a368de90f7fe268933bd6abf60",
-      "expected_md5": "95ae27a368de90f7fe268933bd6abf60",
-      "md5_ok": true,
-      "size_bytes": 255019,
-      "expected_size": 255019,
-      "size_ok": true
-    },
-    "geodata.zip": {
-      "md5": "680030982d8ac2a426239c107e45325d",
-      "expected_md5": "680030982d8ac2a426239c107e45325d",
-      "md5_ok": true,
-      "size_bytes": 4857757,
-      "expected_size": 4857757,
-      "size_ok": true
-    },
-    "noaa_weather.zip": {
-      "md5": "a638ffa8e7c295a95ffb41740ca3e41f",
-      "expected_md5": "a638ffa8e7c295a95ffb41740ca3e41f",
-      "md5_ok": true,
-      "size_bytes": 6767534,
-      "expected_size": 6767534,
-      "size_ok": true
-    },
-    "unipi_ais_dynamic_2017.zip": {
-      "md5": "252dd77be04fd95a3c5d64b4a4e627d0",
-      "expected_md5": "252dd77be04fd95a3c5d64b4a4e627d0",
-      "md5_ok": true,
-      "size_bytes": 854583585,
-      "expected_size": 854583585,
-      "size_ok": true
-    },
-    "unipi_ais_dynamic_2018.zip": {
-      "md5": "0e2cc40f8b9dfca34448f30330d9917f",
-      "expected_md5": "0e2cc40f8b9dfca34448f30330d9917f",
-      "md5_ok": true,
-      "size_bytes": 1656068541,
-      "expected_size": 1656068541,
-      "size_ok": true
-    },
-    "unipi_ais_dynamic_2019.zip": {
-      "md5": "6324faa339497eccdd225291b11287b8",
-      "expected_md5": "6324faa339497eccdd225291b11287b8",
-      "md5_ok": true,
-      "size_bytes": 1647538096,
-      "expected_size": 1647538096,
-      "size_ok": true
-    },
-    "unipi_ais_dynamic_synopses.zip": {
-      "md5": "cedfdae01c22f33753823b2d549ebc01",
-      "expected_md5": "cedfdae01c22f33753823b2d549ebc01",
-      "md5_ok": true,
-      "size_bytes": 579946835,
-      "expected_size": 579946835,
-      "size_ok": true
-    }
-  },
-  "timings_s": {
-    "verify": 6.63,
-    "subset": 7.339,
-    "clean": 16.552,
-    "fuse": 11.249,
-    "samples": 5.485
-  },
-  "total_timing_s": 47.255,
-  "row_reconciliation": {
-    "subset": [
-      {
-        "step": "monthly 2017 CSVs extracted from raw zip and scanned",
-        "rows_in": 20752836,
-        "rows_out": 20752836,
-        "delta": 0,
-        "reason": "raw file row count before day filter (May, Jun, Jul 2017)"
-      },
-      {
-        "step": "filter to whole consecutive days (UTC)",
-        "rows_in": 20752836,
-        "rows_out": 3381824,
-        "delta": -17371012,
-        "reason": "kept 2017-05-10..11, 2017-06-05..06, 2017-07-05..06"
-      }
-    ],
-    "clean": [
-      {
-        "step": "raw subset -> deduplicate (t, vessel_id)",
-        "rows_in": 3381824,
-        "rows_out": 1438998,
-        "delta": -1942826,
-        "reason": "duplicate messages relayed by multiple receivers; kept one"
-      },
-      {
-        "step": "dedup -> bbox filter",
-        "rows_in": 1438998,
-        "rows_out": 1438998,
-        "delta": 0,
-        "reason": "drop null/out-of-bbox positions (lon 22.99-24.03, lat 37.44-38.05)"
-      },
-      {
-        "step": "bbox -> speed cap",
-        "rows_in": 1438998,
-        "rows_out": 1438998,
-        "delta": 0,
-        "reason": "speed > 60.0 kn capped in place (156 rows affected)"
-      },
-      {
-        "step": "speed cap -> drop short segments",
-        "rows_in": 1438998,
-        "rows_out": 1427200,
-        "delta": -11798,
-        "reason": "drop segments with < 5 messages"
-      }
-    ],
-    "fuse": [
-      {
-        "step": "clean -> fused (static + geography + weather left joins)",
-        "rows_in": 1427200,
-        "rows_out": 1427200,
-        "delta": 0,
-        "reason": "left joins only; every clean message retained exactly once"
-      }
-    ],
-    "samples": [
-      {
-        "step": "fused -> samples (features + targets)",
-        "rows_in": 1427200,
-        "rows_out": 1427200,
-        "delta": 0,
-        "reason": "no rows dropped; rows without future targets retained with nulls"
-      }
-    ]
-  },
-  "checks": {
-    "verify": {
-      "all_md5_match": true,
-      "all_ok": true,
-      "checked": 7
-    },
-    "subset": {
-      "rows_match_expected": true,
-      "months": [
-        5,
-        6,
-        7
-      ],
-      "columns": [
-        "t",
-        "vessel_id",
-        "lon",
-        "lat",
-        "heading",
-        "speed",
-        "course",
-        "month"
-      ],
-      "compression": "zstd",
-      "output_exists": true,
-      "output_bytes": 35688634
-    },
-    "clean": {
-      "reconciles": true,
-      "rows_match_expected": true,
-      "all_rules_match_expected": true,
-      "zero_duplicate_keys": true,
-      "all_rows_in_bbox": true,
-      "all_speeds_capped": true,
-      "bbox": {
-        "lon": [
-          22.99,
-          24.03
-        ],
-        "lat": [
-          37.44,
-          38.05
-        ]
-      },
-      "segment_gap_s": 600,
-      "min_segment_msgs": 5,
-      "speed_cap_kn": 60.0,
-      "dedup_tiebreak": "ascending (lon, lat, heading, speed, course), nulls last",
-      "output_exists": true,
-      "output_bytes": 16927995
-    },
-    "fuse": {
-      "rows_preserved": true,
-      "weather_matched_100pct": true,
-      "weather_never_future": true,
-      "weather_within_tolerance": true,
-      "geo_matched_100pct": true,
-      "static_matched_pct": 81.8,
-      "output_exists": true,
-      "output_bytes": 27363084
-    },
-    "samples": {
-      "rows_preserved": true,
-      "rows_match_expected": true,
-      "all_target_leakage_checks_ok": true,
-      "all_rows_kept_with_nulls": true,
-      "sample_columns": [
-        "t",
-        "vessel_id",
-        "lon",
-        "lat",
-        "heading",
-        "speed",
-        "course",
-        "month",
-        "segment_id",
-        "country",
-        "shiptype",
-        "shiptype_code",
-        "dist_nearest_harbour_km",
-        "nearest_harbour",
-        "in_territorial_waters",
-        "tmp_c",
-        "wspd",
-        "ugrd",
-        "vgrd",
-        "rh",
-        "prmsl",
-        "apcp",
-        "dt_prev",
-        "dlat",
-        "dlon",
-        "dspeed",
-        "dcourse",
-        "speed_roll5",
-        "msg_idx",
-        "hour",
-        "p900_lat",
-        "p900_lon",
-        "p900_dt",
-        "dr_p900_lat",
-        "dr_p900_lon",
-        "res_p900_north_km",
-        "res_p900_east_km",
-        "p1800_lat",
-        "p1800_lon",
-        "p1800_dt",
-        "dr_p1800_lat",
-        "dr_p1800_lon",
-        "res_p1800_north_km",
-        "res_p1800_east_km",
-        "p3600_lat",
-        "p3600_lon",
-        "p3600_dt",
-        "dr_p3600_lat",
-        "dr_p3600_lon",
-        "res_p3600_north_km",
-        "res_p3600_east_km"
-      ],
-      "output_exists": true,
-      "output_bytes": 106383653,
-      "coverage": [
-        {
-          "horizon": "p900",
-          "horizon_s": 900,
-          "horizon_min": 15,
-          "coverage_pct": 84.3,
-          "rows_with_target": 1202960,
-          "rows_without_future": 224240
-        },
-        {
-          "horizon": "p1800",
-          "horizon_s": 1800,
-          "horizon_min": 30,
-          "coverage_pct": 77.0,
-          "rows_with_target": 1099322,
-          "rows_without_future": 327878
-        },
-        {
-          "horizon": "p3600",
-          "horizon_s": 3600,
-          "horizon_min": 60,
-          "coverage_pct": 65.9,
-          "rows_with_target": 940562,
-          "rows_without_future": 486638
-        }
-      ],
-      "leakage_checks": [
-        {
-          "horizon": "p900",
-          "horizon_s": 900,
-          "direction": "forward",
-          "tolerance_ms": 60000,
-          "dt_min_ms": 0.0,
-          "dt_max_ms": 60000.0,
-          "dt_min_s": 0.0,
-          "dt_max_s": 60.0,
-          "target_null_consistent": true,
-          "leakage_ok": true
-        },
-        {
-          "horizon": "p1800",
-          "horizon_s": 1800,
-          "direction": "forward",
-          "tolerance_ms": 60000,
-          "dt_min_ms": 0.0,
-          "dt_max_ms": 60000.0,
-          "dt_min_s": 0.0,
-          "dt_max_s": 60.0,
-          "target_null_consistent": true,
-          "leakage_ok": true
-        },
-        {
-          "horizon": "p3600",
-          "horizon_s": 3600,
-          "direction": "forward",
-          "tolerance_ms": 60000,
-          "dt_min_ms": 0.0,
-          "dt_max_ms": 60000.0,
-          "dt_min_s": 0.0,
-          "dt_max_s": 60.0,
-          "target_null_consistent": true,
-          "leakage_ok": true
-        }
-      ],
-      "feature_leakage_checks": {
-        "trailing_only_by_construction": true,
-        "first_row_null_features": [
-          "dt_prev",
-          "dlat",
-          "dlon",
-          "dspeed",
-          "dcourse"
-        ],
-        "first_row_nulls_ok": true,
-        "first_row_speed_roll5_ok": true,
-        "msg_idx_min": 0,
-        "hour_utc_ok": true,
-        "shiptype_code_missing_sentinel": -1,
-        "shiptype_code_present": true,
-        "in_territorial_waters_bool": true
-      }
-    }
-  },
-  "completed_stages": [
-    "verify",
-    "subset",
-    "clean",
-    "fuse",
-    "samples"
   ],
-  "rows": {
-    "subset": 3381824,
-    "clean": 1427200,
-    "fused": 1427200,
-    "samples": 1427200
-  }
+  "outage_note": "June 2019 (486,325 rows, ~93% collection shortfall) explicitly excluded from full_16m.",
+  "output_base": "/home/joe/Projects/bigData-AIS-project/data/work_v2/resampled",
+  "elapsed_s": 877.24,
+  "updated_at": "2026-12-20T14:01:30+00:00"
 }

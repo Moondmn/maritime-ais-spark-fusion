@@ -194,7 +194,23 @@ def _refresh_summary(report: dict) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="AIS core data pipeline: verify -> subset -> clean -> fuse -> samples"
+        description="AIS core data pipeline: v2 out-of-core per-month Spark ETL (or legacy v1)"
+    )
+    parser.add_argument(
+        "--profile",
+        default=None,
+        choices=list(config.PROFILES.keys()),
+        help="run v2 out-of-core per-month Spark ETL for the given profile (e.g. dev_local, full_16m)",
+    )
+    parser.add_argument(
+        "--master",
+        default="local[8]",
+        help="Spark master for v2 ETL (default: local[8])",
+    )
+    parser.add_argument(
+        "--driver-memory",
+        default="4g",
+        help="Spark driver memory for v2 ETL (default: 4g)",
     )
     parser.add_argument(
         "--stage",
@@ -205,9 +221,26 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="skip stages already recorded as complete with an existing artifact",
+        help="skip stages/months already recorded as complete with an existing artifact",
     )
     args = parser.parse_args(argv)
+
+    if args.profile is not None:
+        report = dp.run_v2_pipeline(
+            profile=args.profile,
+            resume=args.resume,
+            master=args.master,
+            driver_memory=args.driver_memory,
+        )
+        ok = bool(report.get("totals", {}).get("all_checks_ok"))
+        print(
+            f"v2 pipeline complete: profile={args.profile} "
+            f"months={report.get('months_completed')}/{report.get('months_expected')} "
+            f"resampled={report.get('totals', {}).get('resampled_rows'):,} "
+            f"all_checks_ok={ok}",
+            flush=True,
+        )
+        return 0 if ok else 1
 
     config.REPORTS.mkdir(parents=True, exist_ok=True)
     config.WORK.mkdir(parents=True, exist_ok=True)
