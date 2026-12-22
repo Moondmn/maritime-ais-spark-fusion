@@ -22,6 +22,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ais import config as C
+from ais.logging_utils import get_logger
+
+log = get_logger(__name__)
 
 # Clean presentation palette (high contrast for slides & dark dashboard)
 GRP_COLORS = {
@@ -143,9 +146,9 @@ def plot_ablation(metrics: dict, fig_dir: Path) -> str | None:
                 ax.axhline(b["moving_mae"], color="#fbbf24", linestyle=":", linewidth=1.2, label=f"Stay ({b['moving_mae']:.2f})")
         ax.set_xticks(x)
         ax.set_xticklabels([SET_LABELS.get(s, s) for s in present], rotation=35, ha="right", fontsize=8)
-        _style_ax(ax, f"Horizon {h_lbl} — Underway MAE", ylabel="MAE (km)" if h == "p900" else "")
+        _style_ax(ax, f"Horizon {h_lbl} - Underway MAE", ylabel="MAE (km)" if h == "p900" else "")
         ax.legend(facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc", fontsize=7.5)
-    fig.suptitle("RQ1 Additive Context Ablation — Primary Metric: Underway Vessels (speed > 0.5 kn)",
+    fig.suptitle("RQ1 Additive Context Ablation - Primary Metric: Underway Vessels (speed > 0.5 kn)",
                  color="#f8fafc", fontsize=13, fontweight="bold", y=1.02)
     return _save_fig(fig, fig_dir / "ablation.png")
 
@@ -207,7 +210,7 @@ def plot_feature_importance_e(metrics: dict, fig_dir: Path) -> str | None:
 
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.barh(names, vals, color=colors)
-    _style_ax(ax, "LightGBM Set E Feature Importance (Fixed — Mean Gain Share %)", "Gain Share (%)")
+    _style_ax(ax, "LightGBM Set E Feature Importance (Fixed - Mean Gain Share %)", "Gain Share (%)")
     from matplotlib.patches import Patch
     handles = [Patch(facecolor=GRP_COLORS[g], label=lbl) for g, lbl in [
         ("A", "A: AIS Kinematics"), ("T", "T: Local Time"), ("B", "B: Vessel Static"),
@@ -237,7 +240,7 @@ def plot_bootstrap(metrics: dict, fig_dir: Path) -> str | None:
         ax.errorbar(d, yi, xerr=[[l], [h_]], fmt="o", color=c, ecolor=c, elinewidth=2.5, capsize=5, markersize=7)
     ax.set_yticks(y)
     ax.set_yticklabels(labels)
-    _style_ax(ax, "60-Min Vessel-Level Paired Bootstrap (95% CI, Underway Vessels)", "Δ MAE (km) — Positive = Context Better")
+    _style_ax(ax, "60-Min Vessel-Level Paired Bootstrap (95% CI, Underway Vessels)", "Δ MAE (km) - Positive = Context Better")
     return _save_fig(fig, fig_dir / "bootstrap.png")
 
 
@@ -315,7 +318,7 @@ def plot_events(events: dict, fig_dir: Path) -> str | None:
         _style_ax(ax, f"{cls}", ylabel="PR-AUC" if cls == classes[0] else "")
         ax.set_ylim(0, 1.0)
         ax.legend(facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc", fontsize=8)
-    fig.suptitle("RQ2 Event Prediction — Strict Future Window (t+60 s, t+600 s]", color="#f8fafc", fontsize=13, fontweight="bold", y=1.02)
+    fig.suptitle("RQ2 Event Prediction - Strict Future Window (t+60 s, t+600 s]", color="#f8fafc", fontsize=13, fontweight="bold", y=1.02)
     return _save_fig(fig, fig_dir / "events-pr-auc.png")
 
 
@@ -336,19 +339,22 @@ def plot_scaling(scaling: dict, fig_dir: Path) -> str | None:
             ax1.legend(facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc", fontsize=8.5)
         _style_ax(ax1, "Real Per-Month Spark ETL Scaling", "Monthly Raw AIS Rows (M)", "Total ETL Time (s)")
     if qb:
-        # Compare largest benchmarked dataset
+        # Compare the largest benchmarked dataset at 8 cores when present
         max_rows = max(r["rows"] for r in qb)
         sub = [r for r in qb if r["rows"] == max_rows]
+        cores = sorted({int(r.get("cores", 8)) for r in sub})
+        pick = 8 if 8 in cores else cores[-1]
+        sub = [r for r in sub if int(r.get("cores", 8)) == pick]
         stages = ["count", "filter", "groupby"]
         d_vals = [next((r["seconds"] for r in sub if r["engine"] == "duckdb" and r["stage"] == s), 0.0) for s in stages]
         s_vals = [next((r["seconds"] for r in sub if r["engine"] == "spark" and r["stage"] == s), 0.0) for s in stages]
         x = np.arange(len(stages))
         w = 0.35
-        ax2.bar(x - w / 2, d_vals, w, label="DuckDB (8 thr)", color="#fbbf24")
-        ax2.bar(x + w / 2, s_vals, w, label="Spark SQL (local[8])", color="#38bdf8")
+        ax2.bar(x - w / 2, d_vals, w, label=f"DuckDB ({pick} thr)", color="#fbbf24")
+        ax2.bar(x + w / 2, s_vals, w, label=f"Spark SQL (local[{pick}])", color="#38bdf8")
         ax2.set_xticks(x)
         ax2.set_xticklabels(stages)
-        _style_ax(ax2, f"Query Bench ({max_rows/1e6:.2f}M rows Parquet)", "Query Type", "Median Wall Time (s)")
+        _style_ax(ax2, f"Query Bench ({max_rows/1e6:.2f}M rows, {pick} cores)", "Query Type", "Median Wall Time (s)")
         ax2.legend(facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc", fontsize=8.5)
     return _save_fig(fig, fig_dir / "scaling.png")
 
@@ -387,7 +393,7 @@ def generate_v2_report(root: str | Path | None = None) -> dict[str, Any]:
     tot = (pipeline or {}).get("totals", {})
     profile = (metrics or pipeline or {}).get("profile", "unknown")
     md_lines = [
-        f"# Scalable Maritime Data Fusion & Vessel Trajectory Prediction — Report (`{profile}`)",
+        f"# Scalable Maritime Data Fusion & Vessel Trajectory Prediction - Report (`{profile}`)",
         "",
         "*Generated automatically by `src/ais/report.py` from frozen JSON artifacts under `reports/`.*",
         "",
@@ -430,7 +436,7 @@ def generate_v2_report(root: str | Path | None = None) -> dict[str, Any]:
   .card img {{ max-width:100%; height:auto; border-radius:6px; }}
   pre {{ background:#0f172a; padding:14px; border-radius:8px; overflow-x:auto; font-size:0.85rem; }}
 </style></head><body>
-<h1>Piraeus AIS — Spatiotemporal Fusion & Trajectory Prediction</h1>
+<h1>Piraeus AIS - Spatiotemporal Fusion & Trajectory Prediction</h1>
 <p>Profile: <b>{html.escape(str(profile))}</b> · Primary metric: <b>Underway (speed &gt; 0.5 kn) Haversine MAE (km)</b></p>
 <div class="meta">
   <div class="kpi"><div>Raw AIS Rows</div><div class="v">{tot.get('raw_rows', 0):,}</div></div>
@@ -444,7 +450,7 @@ def generate_v2_report(root: str | Path | None = None) -> dict[str, Any]:
 </body></html>
 """
     (root_path / "docs" / "dashboard.html").write_text(dash_html, encoding="utf-8")
-    print(f"[report] generated {len(figs)} figures: {figs}", flush=True)
+    log.info("[report] generated %d figures: %s", len(figs), figs)
     return {"figures": figs, "profile": profile}
 
 

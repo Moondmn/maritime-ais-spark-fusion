@@ -10,6 +10,7 @@ Combines:
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -43,14 +44,29 @@ def _sql(stage: str, source: str) -> str:
     raise ValueError(f"unknown scaling stage: {stage}")
 
 
-def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str, Any]:
+def _scaling_cores(cores_list: list[int] | tuple[int, ...] | None) -> list[int]:
+    if cores_list is not None:
+        return sorted({int(c) for c in cores_list if int(c) > 0})
+    env_cores = os.environ.get("AIS_SCALING_CORES", "").strip()
+    if env_cores:
+        return sorted({int(c) for c in env_cores.split(",") if c.strip()})
+    return [8]
+
+
+def run_scaling_v2(
+    root: str | Path | None = None,
+    reps: int = REPS,
+    cores_list: list[int] | tuple[int, ...] | None = None,
+) -> dict[str, Any]:
     """Combine real per-month Spark ETL timings with Spark vs DuckDB query bench."""
     import duckdb
     import pyarrow.parquet as pq
-    from pyspark.sql import SparkSession
+
+    from ais.spark_utils import get_spark_v2
 
     root_path = Path(root) if root is not None else config.ROOT
     t_total = time.perf_counter()
+    core_values = _scaling_cores(cores_list)
 
     # 1. Pull real per-month Spark ETL scaling from reports/pipeline.json
     p_path = root_path / "reports" / "pipeline.json"
@@ -105,75 +121,73 @@ def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str
             else str(Path(src_dir) / "*.parquet")
         )
         glob_esc = glob_str.replace("'", "''")
-        con = duckdb.connect()
-        con.execute("SET threads=8")
-        try:
-            for stage in STAGES:
-                sql = _sql(stage, f"read_parquet('{glob_esc}') AS v")
-                con.execute(sql).fetchall()  # warm-up
-                ts = []
-                for _ in range(reps):
-                    t0 = time.perf_counter()
-                    con.execute(sql).fetchall()
-                    ts.append(time.perf_counter() - t0)
-                results.append({
-                    "dataset": tag,
-                    "rows": int(n_rows),
-                    "engine": "duckdb",
-                    "cores": 8,
-                    "stage": stage,
-                    "seconds": round(float(np.median(ts)), 4),
-                    "min_seconds": round(min(ts), 4),
-                    "max_seconds": round(max(ts), 4),
-                    "reps": int(reps),
-                })
-        finally:
-            con.close()
-
-    spark_ver = None
-    sess_start = None
-    if bench_sources:
-        t_s = time.perf_counter()
-        spark = (
-            SparkSession.builder
-            .master("local[8]")
-            .appName("ais-scaling")
-            .config("spark.sql.shuffle.partitions", "32")
-            .config("spark.ui.enabled", "false")
-            .config("spark.driver.memory", "4g")
-            .config("spark.driver.host", "127.0.0.1")
-            .config("spark.driver.bindAddress", "127.0.0.1")
-            .getOrCreate()
-        )
-        spark.sparkContext.setLogLevel("ERROR")
-        sess_start = round(time.perf_counter() - t_s, 2)
-        spark_ver = spark.version
-        try:
-            for tag, src_dir, n_rows in bench_sources:
-                sdf = spark.read.parquet(src_dir)
-                sdf.createOrReplaceTempView("v")
+        for cores in core_values:
+            con = duckdb.connect()
+            con.execute(f"SET threads={int(cores)}")
+            try:
                 for stage in STAGES:
-                    sql = _sql(stage, "v")
-                    spark.sql(sql).collect()  # warm-up
+                    sql = _sql(stage, f"read_parquet('{glob_esc}') AS v")
+                    con.execute(sql).fetchall()  # warm-up
                     ts = []
                     for _ in range(reps):
                         t0 = time.perf_counter()
-                        spark.sql(sql).collect()
+                        con.execute(sql).fetchall()
                         ts.append(time.perf_counter() - t0)
                     results.append({
                         "dataset": tag,
                         "rows": int(n_rows),
-                        "engine": "spark",
-                        "cores": 8,
+                        "engine": "duckdb",
+                        "cores": int(cores),
                         "stage": stage,
                         "seconds": round(float(np.median(ts)), 4),
                         "min_seconds": round(min(ts), 4),
                         "max_seconds": round(max(ts), 4),
                         "reps": int(reps),
                     })
-                spark.catalog.dropTempView("v")
-        finally:
-            spark.stop()
+            finally:
+                con.close()
+
+    spark_ver = None
+    sess_start = None
+    spark_starts: list[dict[str, Any]] = []
+    driver_memory = os.environ.get("AIS_SPARK_DRIVER_MEMORY", "4g")
+    if bench_sources:
+        for cores in core_values:
+            t_s = time.perf_counter()
+            spark = get_spark_v2(
+                app_name="ais-scaling",
+                master=f"local[{int(cores)}]",
+                shuffle_partitions=max(16, int(cores) * 4),
+            )
+            sess_start = round(time.perf_counter() - t_s, 2)
+            spark_starts.append({"cores": int(cores), "seconds": sess_start})
+            spark_ver = spark.version
+            try:
+                for tag, src_dir, n_rows in bench_sources:
+                    sdf = spark.read.parquet(src_dir)
+                    sdf.createOrReplaceTempView("v")
+                    for stage in STAGES:
+                        sql = _sql(stage, "v")
+                        spark.sql(sql).collect()  # warm-up
+                        ts = []
+                        for _ in range(reps):
+                            t0 = time.perf_counter()
+                            spark.sql(sql).collect()
+                            ts.append(time.perf_counter() - t0)
+                        results.append({
+                            "dataset": tag,
+                            "rows": int(n_rows),
+                            "engine": "spark",
+                            "cores": int(cores),
+                            "stage": stage,
+                            "seconds": round(float(np.median(ts)), 4),
+                            "min_seconds": round(min(ts), 4),
+                            "max_seconds": round(max(ts), 4),
+                            "reps": int(reps),
+                        })
+                    spark.catalog.dropTempView("v")
+            finally:
+                spark.stop()
 
     results.sort(key=lambda r: (r["rows"], r["stage"], r["engine"]))
     return {
@@ -183,13 +197,16 @@ def run_scaling_v2(root: str | Path | None = None, reps: int = REPS) -> dict[str
         "duckdb_version": duck_ver,
         "spark_version": spark_ver,
         "spark_session_start_seconds": sess_start,
+        "spark_session_starts": spark_starts,
+        "cores_tested": core_values,
         "repetitions": int(reps),
         "notes": (
             "Real per-month Spark ETL scaling (extract + clean + fuse + 3-min resample) "
-            "combined with Spark SQL (local[8], 4g) vs DuckDB (threads=8) on identical "
-            "Parquet files, median of 3 runs after warm-up. Reported honestly as measured: "
-            "single-node DuckDB is typically faster on scan/filter/groupby, while Spark "
-            "executes the out-of-core multi-month windowing, joins, and MLlib training."
+            f"combined with Spark SQL (local cores {core_values}, {driver_memory}) vs DuckDB "
+            f"(threads {core_values}) on identical Parquet files, median of {reps} runs "
+            "after warm-up. Reported honestly as measured: single-node DuckDB is typically "
+            "faster on scan/filter/groupby, while Spark executes the out-of-core multi-month "
+            "windowing, joins, and distributed training."
         ),
         "generated_at": utc_now_iso(),
         "total_seconds": round(time.perf_counter() - t_total, 1),

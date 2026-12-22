@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import csv
 import io
+import tempfile
 import time
 import zipfile
 from collections import Counter
@@ -28,8 +29,11 @@ import numpy as np
 import pandas as pd
 
 from ais import config as C
-from ais.data_pipeline import get_spark_v2
+from ais.logging_utils import get_logger
 from ais.metrics import SEED, cap_rows, r4, utc_now_iso
+from ais.spark_utils import get_spark_v2, write_parquet_chunks
+
+log = get_logger(__name__)
 
 MONTH_ABBR = {1: "jan", 2: "feb", 3: "mar", 4: "apr", 5: "may", 6: "jun", 7: "jul", 8: "aug", 9: "sep", 10: "oct", 11: "nov", 12: "dec"}
 CLASSES = ["STOP", "CHANGE_IN_SPEED", "SLOW_MOTION"]
@@ -39,26 +43,7 @@ GAP_NOTE = ("No GAP_START annotations exist in the corpus (only GAP_END); "
             "the GAP class is dropped.")
 MODEL_KINDS = ("logreg", "rf", "lgbm")
 ALL_MODELS = ("always_no",) + MODEL_KINDS
-TUNE_VAL_CAP = 150_000
-TRAIN_CAP = 250_000
-TEST_CAP = 150_000
-
-LGB_EVENT_PARAMS: dict[str, Any] = {
-    "n_estimators": 300,
-    "learning_rate": 0.05,
-    "num_leaves": 63,
-    "min_child_samples": 20,
-    "subsample": 0.7,
-    "subsample_freq": 1,
-    "colsample_bytree": 0.8,
-    "reg_lambda": 1.0,
-    "random_state": SEED,
-    "n_jobs": 8,
-    "deterministic": True,
-    "force_col_wise": True,
-    "verbosity": -1,
-}
-
+TRAIN_CAP, TUNE_VAL_CAP, TEST_CAP = C.PROFILES["full_16m"].events_caps
 
 def best_f1_threshold(y_true: Sequence[int], prob: Sequence[float]
                       ) -> tuple[float, float]:
@@ -144,7 +129,7 @@ def load_event_starts(synopses_path: str | Path | None = None,
                             cls = a[:-len("_START")]
                             if cls in CLASSES:
                                 rows.append((t, vessel, cls))
-            print(f"[events] parsed synopses {abbr} {yr}: {sum(census.values())} annotations so far")
+            log.info("[events] parsed synopses %s %s: %d annotations so far", abbr, yr, sum(census.values()))
     ev = pd.DataFrame(rows, columns=["t_event", "vessel_id", "event_class"])
     if len(ev):
         ev = ev.drop_duplicates(["vessel_id", "t_event", "event_class"])
@@ -202,15 +187,11 @@ def _spark_prob(spark, kind: str, train: pd.DataFrame, test: pd.DataFrame,
     tr["label"] = train[label_col].astype(np.float64).to_numpy()
     tr["w"] = weights.astype(np.float64)
     tr["row_id"] = np.arange(train_n, dtype=np.int64)
-    sdf_tr = spark.createDataFrame(tr)
-    va = VectorAssembler(inputCols=list(features), outputCol="features")
-    tr_vec = va.transform(sdf_tr).select("features", "label", "w")
 
     te = test[list(features)].astype(np.float64).copy()
     te["row_id"] = np.asarray(test_row_ids, dtype=np.int64)
-    sdf_te = spark.createDataFrame(te)
-    te_vec = va.transform(sdf_te).select("row_id", "features")
 
+    va = VectorAssembler(inputCols=list(features), outputCol="features")
     if kind == "logreg":
         model = LogisticRegression(
             featuresCol="features", labelCol="label", weightCol="w",
@@ -221,9 +202,23 @@ def _spark_prob(spark, kind: str, train: pd.DataFrame, test: pd.DataFrame,
             numTrees=100, maxDepth=8, seed=SEED)
     else:
         raise ValueError(f"unknown Spark event model kind: {kind}")
-    fitted = model.fit(tr_vec)
-    out = (fitted.transform(te_vec)
-           .select("row_id", "probability").toPandas())
+
+    with tempfile.TemporaryDirectory(prefix="ais_events_spark_") as tmp_root:
+        tmp_dir = Path(tmp_root)
+        tr_dir = tmp_dir / "train"
+        te_dir = tmp_dir / "test"
+        write_parquet_chunks(tr, tr_dir)
+        write_parquet_chunks(te, te_dir)
+
+        sdf_tr = spark.read.parquet(str(tr_dir))
+        sdf_te = spark.read.parquet(str(te_dir))
+        tr_vec = va.transform(sdf_tr).select("features", "label", "w")
+        te_vec = va.transform(sdf_te).select("row_id", "features")
+
+        fitted = model.fit(tr_vec)
+        out = (fitted.transform(te_vec)
+               .select("row_id", "probability").toPandas())
+
     out = out.sort_values("row_id")
     if not (out["row_id"].to_numpy() == np.arange(len(test))).all():
         raise RuntimeError("Spark event prediction row_id alignment failed")
@@ -242,7 +237,7 @@ def _lgb_prob(train: pd.DataFrame, test: pd.DataFrame,
     n_neg = len(train) - n_pos
     if n_pos == 0 or n_neg == 0:
         raise RuntimeError(f"{label_col}: degenerate labels (pos={n_pos}, neg={n_neg})")
-    params = dict(LGB_EVENT_PARAMS)
+    params = dict(C.LGB_EVENT_PARAMS)
     params["random_state"] = seed
     params["scale_pos_weight"] = n_neg / max(n_pos, 1)
     clf = LGBMClassifier(**params)
@@ -277,7 +272,11 @@ def _run_events_v2_profile(
     root: str | Path | None,
     profile: str,
     sets: Sequence[str] = ("A", "E"),
-    master: str = "local[8]",
+    master: str | None = None,
+    driver_memory: str | None = None,
+    train_cap: int | None = TRAIN_CAP,
+    val_cap: int | None = TUNE_VAL_CAP,
+    test_cap: int | None = TEST_CAP,
 ) -> dict[str, Any]:
     """Profile-driven multi-year strict-future (t+60s, t+600s] event classification."""
     from ais.metrics import apply_fill_rules_v2, apply_fitted_fill_rules_v2
@@ -300,9 +299,9 @@ def _run_events_v2_profile(
             parts.append(pd.read_parquet(p, columns=all_cols))
         return pd.concat(parts, ignore_index=True)
 
-    tr_df = _load_split(prof["train"])
-    va_df = _load_split(prof["val"])
-    te_df = _load_split(prof["test"])
+    tr_df = _load_split(prof.train)
+    va_df = _load_split(prof.val)
+    te_df = _load_split(prof.test)
 
     # Label strictly in (t + 60s, t + 600s]
     tr_lab = label_messages(tr_df, ev, window_s=LABEL_WINDOW_S, min_lead_s=60)
@@ -326,9 +325,9 @@ def _run_events_v2_profile(
         }
 
     # Bounded caps for fast, consistent comparison across Spark LR/RF & LightGBM
-    tr_cap = cap_rows(tr_df, TRAIN_CAP, SEED)
-    va_cap = cap_rows(va_df, TUNE_VAL_CAP, SEED)
-    te_cap = cap_rows(te_df, TEST_CAP, SEED)
+    tr_cap = cap_rows(tr_df, train_cap, SEED)
+    va_cap = cap_rows(va_df, val_cap, SEED)
+    te_cap = cap_rows(te_df, test_cap, SEED)
 
     e_feats = C.set_features_v2("E")
     tr_filled, fill_stats = apply_fill_rules_v2(tr_cap, feature_cols=e_feats)
@@ -354,7 +353,7 @@ def _run_events_v2_profile(
             "seconds": 0.0,
         })
 
-    spark = get_spark_v2(master=master, app_name="ais-events")
+    spark = get_spark_v2(master=master, driver_memory=driver_memory, app_name="ais-events")
     try:
         for s_name in sets:
             feats = C.set_features_v2(s_name)
@@ -392,11 +391,9 @@ def _run_events_v2_profile(
                         "seconds": round(time.perf_counter() - start, 1),
                     }
                     models.append(row)
-                    print(
-                        f"[events_v2] {cls:>15} {kind:>6} ({s_name}): "
-                        f"F1={met['f1']:.3f} PR-AUC={met['pr_auc']:.4f} "
-                        f"(prev={prev:.4f}, {row['seconds']}s)",
-                        flush=True,
+                    log.info(
+                        "[events_v2] %15s %6s (%s): F1=%.3f PR-AUC=%.4f (prev=%.4f, %ss)",
+                        cls, kind, s_name, met["f1"], met["pr_auc"], prev, row["seconds"],
                     )
     finally:
         spark.stop()
@@ -417,12 +414,13 @@ def _run_events_v2_profile(
         "label_window_s": LABEL_WINDOW_S,
         "min_lead_s": 60,
         "label_rule": "strict future (t + 60 s, t + 600 s] (no instantaneous t_hit == t leakage)",
-        "split": {k: [f"{y}-{m:02d}" for y, m in v] for k, v in prof.items()},
+        "split": prof.split_labels(),
         "sets": list(sets),
         "counts": {
             "train_full": int(len(tr_df)), "val_full": int(len(va_df)), "test_full": int(len(te_df)),
             "train": int(len(tr_filled)), "val": int(len(va_filled)), "test": int(len(te_filled)),
         },
+        "caps": {"train": train_cap, "val": val_cap, "test": test_cap},
         "models": models,
         "macro_f1": _macro_f1(models),
         "macro_f1_by_set": macro_by_set,
@@ -435,9 +433,13 @@ def _run_events_v2_profile(
 
 def run_events_stage(
     root: str | Path | None = None,
-    master: str = "local[8]",
+    master: str | None = None,
+    driver_memory: str | None = None,
     profile: str = "full_16m",
     sets: Sequence[str] | None = None,
+    train_cap: int | None = TRAIN_CAP,
+    val_cap: int | None = TUNE_VAL_CAP,
+    test_cap: int | None = TEST_CAP,
 ) -> dict[str, Any]:
     """Run the profile-driven strict-future event-classification stage."""
     return _run_events_v2_profile(
@@ -445,6 +447,10 @@ def run_events_stage(
         profile=profile,
         sets=tuple(sets) if sets is not None else ("A", "E"),
         master=master,
+        driver_memory=driver_memory,
+        train_cap=train_cap,
+        val_cap=val_cap,
+        test_cap=test_cap,
     )
 
 

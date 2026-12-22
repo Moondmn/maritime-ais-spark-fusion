@@ -1,0 +1,19 @@
+{
+  "name": "piraeus-ais-slides",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "slidev slides.md --port 3030",
+    "dev:complete": "slidev slides-full.md --port 3031",
+    "build": "slidev build slides.md",
+    "export:html": "slidev export slides.md --format html --output index.html",
+    "export:complete": "slidev export slides-full.md --format html --output complete.html",
+    "export:pdf": "slidev export slides.md --format pdf --output piraeus-ais.pdf"
+  },
+  "dependencies": {
+    "@slidev/cli": "^53.5.1",
+    "@slidev/theme-default": "^0.25.0",
+    "vue": "^3.5.48"
+  }
+}

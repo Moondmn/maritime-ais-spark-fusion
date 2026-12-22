@@ -18,11 +18,15 @@ from ais.config import (
     CATEGORICAL_COLS_V2,
     FEATURE_SET_NAMES_V2,
     HARBOUR_TYPE_NAMES,
+    LGB_V2_PARAMS,
     PROFILES,
     SHIPTYPE_GROUP_NAMES,
+    SPARK_GBT_V2_PARAMS,
     TEST_STRIDE_STEPS,
     WORK_V2_RESAMPLED,
 )
+from ais.logging_utils import get_logger
+from ais.spark_utils import get_spark_v2, write_parquet_chunks
 from ais.metrics import (
     SEED,
     all_feature_columns_v2,
@@ -37,28 +41,7 @@ from ais.metrics import (
     r4,
 )
 
-LGB_V2_PARAMS: dict[str, Any] = {
-    "objective": "regression_l1",
-    "n_estimators": 300,
-    "learning_rate": 0.05,
-    "num_leaves": 127,
-    "min_child_samples": 20,
-    "subsample": 0.7,
-    "subsample_freq": 1,
-    "colsample_bytree": 0.8,
-    "reg_lambda": 1.0,
-    "random_state": SEED,
-    "n_jobs": 8,
-    "deterministic": True,
-    "force_col_wise": True,
-    "verbosity": -1,
-}
-
-SPARK_GBT_V2_PARAMS: dict[str, Any] = {
-    "maxDepth": 5,
-    "maxIter": 40,
-    "seed": SEED,
-}
+log = get_logger(__name__)
 
 PRED_COLS_V2: list[str] = [
     "t", "vessel_id", "segment_id", "year", "month", "speed", "is_maneuver",
@@ -103,34 +86,9 @@ def record_importance_for_set(
     set_name: str,
     importance: Mapping[str, float],
 ) -> None:
-    """Only record feature importances when set_name == \x27E\x27 (prevents overwrite by other sets)."""
+    """Only record feature importances when set_name == 'E' (prevents overwrite by other sets)."""
     if str(set_name).strip().upper() == "E":
         store[horizon] = dict(importance)
-
-
-def get_spark(master: str = "local[8]", app_name: str = "ais-tabular",
-              driver_memory: str = "4g"):
-    """Spark local session with Arrow enabled for tabular MLlib training."""
-    from pyspark.sql import SparkSession
-
-    return (SparkSession.builder
-            .master(master)
-            .appName(app_name)
-            .config("spark.sql.shuffle.partitions", "16")
-            .config("spark.ui.enabled", "false")
-            .config("spark.driver.memory", driver_memory)
-            .config("spark.driver.host", "127.0.0.1")
-            .config("spark.driver.bindAddress", "127.0.0.1")
-            .config("spark.sql.execution.arrow.pyspark.enabled", "true")
-            .getOrCreate())
-
-
-def load_predictions(predictions_dir: str | Path, tag: str, horizon: str,
-                     set_name: str) -> pd.DataFrame:
-    path = prediction_paths(predictions_dir, tag, horizon, set_name)
-    if not path.exists():
-        raise FileNotFoundError(f"prediction table missing: {path}")
-    return pd.read_parquet(path)
 
 
 # ------------------------------------------------------------------ models
@@ -262,9 +220,9 @@ def load_resampled_split(
         else WORK_V2_RESAMPLED
     )
     split_cfg = PROFILES[profile]
-    train_raw = _read_v2_split_partitions(resampled_dir, split_cfg["train"], horizon)
-    val_raw = _read_v2_split_partitions(resampled_dir, split_cfg["val"], horizon)
-    test_raw = _read_v2_split_partitions(resampled_dir, split_cfg["test"], horizon)
+    train_raw = _read_v2_split_partitions(resampled_dir, split_cfg.train, horizon)
+    val_raw = _read_v2_split_partitions(resampled_dir, split_cfg.val, horizon)
+    test_raw = _read_v2_split_partitions(resampled_dir, split_cfg.test, horizon)
 
     if adaptive_train:
         train_df = _call_adaptive_sample_train(train_raw, seed=seed)
@@ -306,10 +264,10 @@ def load_resampled_split(
         "seen_vessels": seen_vessels,
         "fill_stats": fill_stats,
     }
-    print(
-        f"[data v2] profile={profile} horizon={horizon} "
-        f"train={len(train_df)} (raw={len(train_raw)}, adaptive={adaptive_train}) "
-        f"val={len(val_df)} test={len(test_df)}"
+    log.info(
+        "[data v2] profile=%s horizon=%s train=%d (raw=%d, adaptive=%s) val=%d test=%d",
+        profile, horizon, len(train_df), len(train_raw), adaptive_train,
+        len(val_df), len(test_df),
     )
     return train_df, val_df, test_df, meta
 
@@ -498,28 +456,12 @@ def run_lightgbm_v2(
             if row["val_mae"] is not None
             else ""
         )
-        print(
-            f"[lgb_v2] {horizon} {set_name}: {val_str}"
-            f"test_mae {m['mae']:.4f} moving {m['moving_mae']:.4f} "
-            f"berthed {m['berthed_mae']:.4f} ({elapsed:.1f}s)"
+        log.info(
+            "[lgb_v2] %s %s: %stest_mae %.4f moving %.4f berthed %.4f (%.1fs)",
+            horizon, set_name, val_str, m["mae"], m["moving_mae"],
+            m["berthed_mae"], elapsed,
         )
     return rows, importances_e
-
-
-def _write_parquet_chunks(
-    df: pd.DataFrame,
-    out_dir: Path,
-    chunk_rows: int = 100_000,
-) -> None:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    n = len(df)
-    if n == 0:
-        df.to_parquet(out_dir / "part-00000.parquet", index=False)
-        return
-    for idx, start in enumerate(range(0, n, chunk_rows)):
-        df.iloc[start : start + chunk_rows].to_parquet(
-            out_dir / f"part-{idx:05d}.parquet", index=False
-        )
 
 
 def _spark_gbt_predict_v2(
@@ -546,8 +488,8 @@ def _spark_gbt_predict_v2(
 
         tr_dir = tmp_dir / "train"
         te_dir = tmp_dir / "test"
-        _write_parquet_chunks(tr, tr_dir)
-        _write_parquet_chunks(te, te_dir)
+        write_parquet_chunks(tr, tr_dir)
+        write_parquet_chunks(te, te_dir)
 
         sdf_tr = spark.read.parquet(str(tr_dir))
         sdf_te = spark.read.parquet(str(te_dir))
@@ -617,7 +559,7 @@ def run_spark_gbt_v2(
 
     own_spark = spark is None
     if own_spark:
-        spark = get_spark(app_name="ais-spark-gbt-v2")
+        spark = get_spark_v2(app_name="ais-spark-gbt-v2")
 
     rows: list[dict[str, Any]] = []
     try:
@@ -637,10 +579,9 @@ def run_spark_gbt_v2(
             if predictions_dir is not None:
                 save_predictions_v2(scored, "spark_v2", horizon, set_name, predictions_dir)
             rows.append(row)
-            print(
-                f"[spark_v2] {horizon} {set_name}: mae {m['mae']:.4f} "
-                f"moving {m['moving_mae']:.4f} berthed {m['berthed_mae']:.4f} "
-                f"({elapsed:.1f}s)"
+            log.info(
+                "[spark_v2] %s %s: mae %.4f moving %.4f berthed %.4f (%.1fs)",
+                horizon, set_name, m["mae"], m["moving_mae"], m["berthed_mae"], elapsed,
             )
     finally:
         if own_spark:
@@ -741,9 +682,9 @@ def run_adaptive_vs_uniform_lgb(
             "seconds": round(elapsed, 2),
         }
         rows.append(row)
-        print(
-            f"[ablation adaptive_vs_uniform] {sampling_name} ({horizon} E, n_train={len(tr_filled)}): "
-            f"mae {m['mae']:.4f} moving {m['moving_mae']:.4f} ({elapsed:.1f}s)"
+        log.info(
+            "[ablation adaptive_vs_uniform] %s (%s E, n_train=%d): mae %.4f moving %.4f (%.1fs)",
+            sampling_name, horizon, len(tr_filled), m["mae"], m["moving_mae"], elapsed,
         )
 
     return rows

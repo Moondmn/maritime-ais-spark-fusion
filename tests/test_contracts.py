@@ -51,6 +51,21 @@ class TestV2ConfigSchema(unittest.TestCase):
         self.assertEqual(config.HORIZON_STEPS["p1800"] * config.RESAMPLE_STEP_S, 1800)
         self.assertEqual(config.HORIZON_STEPS["p3600"] * config.RESAMPLE_STEP_S, 3600)
 
+    def test_full_31m_profile_excludes_june_outage_and_has_no_overlap(self):
+        prof = config.PROFILES["full_31m"]
+        months = config.profile_months("full_31m")
+        self.assertEqual(len(months), 31)
+        self.assertEqual(months[0], (2017, 5))
+        self.assertEqual(months[-1], (2019, 12))
+        self.assertNotIn((2019, 6), months)
+        self.assertEqual(len(prof.train), 18)
+        self.assertEqual(len(prof.val), 2)
+        self.assertEqual(len(prof.test), 11)
+        splits = [set(split) for split in (prof.train, prof.val, prof.test)]
+        self.assertFalse(splits[0] & splits[1])
+        self.assertFalse(splits[0] & splits[2])
+        self.assertFalse(splits[1] & splits[2])
+
 
 class TestV2CleaningContracts(unittest.TestCase):
     def test_speed_null_not_capped_to_60(self):

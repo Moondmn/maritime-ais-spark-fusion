@@ -22,6 +22,9 @@ if __package__ in (None, ""):
 
 from ais import config  # noqa: E402
 from ais import data_pipeline as dp  # noqa: E402
+from ais.logging_utils import get_logger  # noqa: E402
+
+log = get_logger(__name__)
 
 
 def main(argv=None) -> int:
@@ -36,13 +39,13 @@ def main(argv=None) -> int:
     )
     parser.add_argument(
         "--master",
-        default="local[8]",
-        help="Spark master for ETL (default: local[8])",
+        default=None,
+        help="Spark master override (default: AIS_SPARK_MASTER or local[8])",
     )
     parser.add_argument(
         "--driver-memory",
-        default="4g",
-        help="Spark driver memory for ETL (default: 4g)",
+        default=None,
+        help="Spark driver memory override (default: AIS_SPARK_DRIVER_MEMORY or 4g)",
     )
     parser.add_argument(
         "--resume",
@@ -58,12 +61,10 @@ def main(argv=None) -> int:
         driver_memory=args.driver_memory,
     )
     ok = bool(report.get("totals", {}).get("all_checks_ok"))
-    print(
-        f"pipeline complete: profile={args.profile} "
-        f"months={report.get('months_completed')}/{report.get('months_expected')} "
-        f"resampled={report.get('totals', {}).get('resampled_rows'):,} "
-        f"all_checks_ok={ok}",
-        flush=True,
+    log.info(
+        "pipeline complete: profile=%s months=%s/%s resampled=%s all_checks_ok=%s",
+        args.profile, report.get("months_completed"), report.get("months_expected"),
+        f"{report.get('totals', {}).get('resampled_rows'):,}", ok,
     )
     return 0 if ok else 1
 

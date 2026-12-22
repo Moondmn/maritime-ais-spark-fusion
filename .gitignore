@@ -1,4 +1,4 @@
-# Datasets (zips, extracted CSVs, Parquet, tensors, checkpoints) — large and re-creatable
+# Datasets (zips, extracted CSVs, Parquet, tensors, checkpoints) - large and re-creatable
 data/
 
 # Environment / tooling
@@ -45,6 +45,10 @@ reports/figures/
 reports/predictions/
 tmp/
 learn/
+
+# Personal notes & private study docs (kept locally only)
+docs/
+keynote.html
 
 # Editors / OS
 .idea/

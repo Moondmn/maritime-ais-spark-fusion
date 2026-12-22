@@ -12,7 +12,10 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+from ais.logging_utils import get_logger
 from ais.metrics import SEED, r4, resolve_data_paths
+
+log = get_logger(__name__)
 
 EARTH_RADIUS_KM = 6371.0088
 KM_PER_DEG_V2 = 111.32
@@ -411,9 +414,9 @@ def run_dl_v2_horizon(
     load_cols = list(dict.fromkeys(meta_cols + all_e))
 
     t_load = time.perf_counter()
-    tr_full = _load_resampled_months(root_path, prof["train"], load_cols)
-    va_full = _load_resampled_months(root_path, prof["val"], load_cols)
-    te_full = _load_resampled_months(root_path, prof["test"], load_cols)
+    tr_full = _load_resampled_months(root_path, prof.train, load_cols)
+    va_full = _load_resampled_months(root_path, prof.val, load_cols)
+    te_full = _load_resampled_months(root_path, prof.test, load_cols)
 
     # Filter valid windows for sampled selections (keep full frames for window lookup)
     tr_sel = tr_full[tr_full[f"valid_{horizon}"] == 1].reset_index(drop=True)
@@ -432,8 +435,11 @@ def run_dl_v2_horizon(
     # Cache window stores keyed by dynamic column tuple (only 2: A and A+T!)
     store_cache: dict[tuple[str, ...], dict[str, Any]] = {}
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[dl_v2] {horizon} loaded in {time.perf_counter()-t_load:.1f}s | "
-          f"train={len(tr_sel):,} val={len(va_sel):,} test={len(te_sel):,} device={device} (fp32/fp64 loss)")
+    log.info(
+        "[dl_v2] %s loaded in %.1fs | train=%s val=%s test=%s device=%s (fp32/fp64 loss)",
+        horizon, time.perf_counter() - t_load, f"{len(tr_sel):,}",
+        f"{len(va_sel):,}", f"{len(te_sel):,}", device,
+    )
 
     def _get_windows(dyn_cols: list[str]):
         key = tuple(dyn_cols)
@@ -664,9 +670,11 @@ def run_dl_v2_horizon(
         if on_row is not None:
             on_row(row)
         if verbose:
-            print(f"[dl_v2] {horizon} {kind:>3} {set_name:<6} s{run_seed}: "
-                  f"underway={te_m['moving_mae']:.4f} all={te_m['mae']:.4f} "
-                  f"berthed={te_m['berthed_mae']:.4f} (ep={best_epoch}, {elapsed:.1f}s)")
+            log.info(
+                "[dl_v2] %s %3s %-6s s%s: underway=%.4f all=%.4f berthed=%.4f (ep=%s, %.1fs)",
+                horizon, kind, set_name, run_seed, te_m["moving_mae"], te_m["mae"],
+                te_m["berthed_mae"], best_epoch, elapsed,
+            )
         del model, optimizer, scheduler, x_tr_t, c_tr_t, s_tr_t, h_tr_t, x_va_t
         if torch.cuda.is_available():
             torch.cuda.empty_cache()

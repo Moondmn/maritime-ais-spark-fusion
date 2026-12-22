@@ -13,6 +13,7 @@ random seed, GFS tolerance and the feature-set ablation definitions.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -56,38 +57,16 @@ RAW = DATA / "raw"
 EXTERNAL = DATA / "external"
 WORK = DATA / "work"
 REPORTS = ROOT / "reports"
-DOCS = ROOT / "docs"
-
-# Read-only reference artifacts from the original guide experiment.
-GUIDE = DATA / "guide"
-INTERIM = DATA / "interim"
-PROCESSED = DATA / "processed"
 
 # ---------------------------------------------------------------------------
 # Dataset / experiment constants
 # ---------------------------------------------------------------------------
-YEAR = 2017
-# Whole consecutive days: May trains, June validates, July tests.
-GUIDE_DAYS = {5: (10, 11), 6: (5, 6), 7: (5, 6)}
 BBOX = {"lon": (22.99, 24.03), "lat": (37.44, 38.05)}
-SEGMENT_GAP_S = 600            # a gap strictly greater than this starts a segment
-MIN_SEGMENT_MSGS = 5
-HORIZONS_S = (900, 1800, 3600)  # 15, 30 and 60 minutes
-HORIZON_LABELS = {900: "p900", 1800: "p1800", 3600: "p3600"}
-SPEED_CAP_KN = 60.0
-GUIDE_SPEED_CAP_KN = SPEED_CAP_KN  # compatibility with old config name
 SEED = 42
-RANDOM_SEED = SEED
-TARGET_TOLERANCE_S = 60        # forward-only target matching tolerance
-TARGET_TOLERANCE_MS = TARGET_TOLERANCE_S * 1000
 GFS_TOLERANCE_S = 3 * 3600     # one full 3-hour GFS cadence, backward-only
-GFS_TOLERANCE_H = 3
 GFS_TOLERANCE_MS = GFS_TOLERANCE_S * 1000
-CADENCE_TOLERANCE_MS = GFS_TOLERANCE_MS
 ZENODO_RECORD = "6323416"
 
-# Manifest and raw files (offline verification; the PDF listed in the Zenodo
-# manifest is not part of the copied raw zip set).
 MANIFEST_PATH = RAW / "_zenodo_manifest.json"
 
 # Raw zip names that must exist and match the Zenodo manifest MD5 checksums.
@@ -102,50 +81,74 @@ RAW_ZIP_NAMES = (
 )
 
 # ---------------------------------------------------------------------------
-# Feature sets shared with downstream ablation models (legacy v1)
-# ---------------------------------------------------------------------------
-SETS: dict[str, list[str]] = {
-    "A": [
-        "speed", "course", "heading", "dlat", "dlon", "dspeed", "dcourse",
-        "dt_prev", "speed_roll5", "msg_idx", "hour", "lat", "lon",
-    ],
-    "B": ["shiptype"],
-    "C": ["dist_nearest_harbour_km", "in_territorial_waters"],
-    "D": ["tmp_c", "wspd", "ugrd", "vgrd", "rh", "prmsl", "apcp"],
-}
-SETS["E"] = SETS["A"] + SETS["B"] + SETS["C"] + SETS["D"]
-
-
-def set_features(name: str) -> list[str]:
-    """Return the ordered feature list for ablation set ``name``."""
-    key = str(name).strip().upper()
-    if key == "A" or key == "E":
-        return list(SETS[key])
-    if key in ("B", "C", "D"):
-        return list(SETS["A"]) + list(SETS[key])
-    raise KeyError(f"unknown feature set {name!r}; expected one of A, B, C, D, E")
-
-
-# ---------------------------------------------------------------------------
 # Multi-Season / Multi-Year Architecture Contracts
 # ---------------------------------------------------------------------------
 WORK_V2 = DATA / "work"
 WORK_V2_CLEAN = WORK_V2 / "clean"
 WORK_V2_RESAMPLED = WORK_V2 / "resampled"
-WORK_V2_SCALING = WORK_V2 / "scaling"
+
+@dataclass(frozen=True)
+class ProfileConfig:
+    """Temporal splits and row caps for one named run profile."""
+
+    name: str
+    train: tuple[tuple[int, int], ...]
+    val: tuple[tuple[int, int], ...]
+    test: tuple[tuple[int, int], ...]
+    lgb_cap: int | None
+    spark_cap: int | None
+    dl_cap: int | None
+    dl_epochs: int
+    events_caps: tuple[int | None, int | None, int | None]
+
+    def split(self) -> dict[str, tuple[tuple[int, int], ...]]:
+        return {"train": self.train, "val": self.val, "test": self.test}
+
+    def split_labels(self) -> dict[str, list[str]]:
+        return {
+            key: [f"{year}-{month:02d}" for year, month in months]
+            for key, months in self.split().items()
+        }
+
+    def months(self) -> list[tuple[int, int]]:
+        return sorted(set(self.train + self.val + self.test))
+
 
 # Run profiles: temporal splits (zero overlap between train, val, and test)
-PROFILES: dict[str, dict[str, list[tuple[int, int]]]] = {
-    "dev_local": {
-        "train": [(2018, 1), (2018, 6)],
-        "val": [(2018, 7)],
-        "test": [(2018, 8)],
-    },
-    "full_16m": {
-        "train": [(2018, m) for m in range(1, 11)],
-        "val": [(2018, 11), (2018, 12)],
-        "test": [(2019, 1), (2019, 4), (2019, 7), (2019, 10)],
-    },
+PROFILES: dict[str, ProfileConfig] = {
+    "dev_local": ProfileConfig(
+        name="dev_local",
+        train=((2018, 1), (2018, 6)),
+        val=((2018, 7),),
+        test=((2018, 8),),
+        lgb_cap=400_000,
+        spark_cap=150_000,
+        dl_cap=350_000,
+        dl_epochs=12,
+        events_caps=(60_000, 40_000, 40_000),
+    ),
+    "full_16m": ProfileConfig(
+        name="full_16m",
+        train=tuple((2018, m) for m in range(1, 11)),
+        val=((2018, 11), (2018, 12)),
+        test=((2019, 1), (2019, 4), (2019, 7), (2019, 10)),
+        lgb_cap=1_500_000,
+        spark_cap=250_000,
+        dl_cap=1_000_000,
+        dl_epochs=15,
+        events_caps=(250_000, 150_000, 150_000),
+    ),
+    "full_31m": ProfileConfig(
+        name="full_31m",
+        train=tuple((2017, m) for m in range(5, 13)) + tuple((2018, m) for m in range(1, 11)),
+        val=((2018, 11), (2018, 12)),
+        test=tuple((2019, m) for m in range(1, 13) if m != 6),
+        lgb_cap=None,
+        spark_cap=1_000_000,
+        dl_cap=None,
+        dl_epochs=15,
+        events_caps=(1_000_000, 300_000, 300_000),
+    ),
 }
 
 # Unified 3-minute uniform grid & kinematics validation constants
@@ -169,6 +172,46 @@ ADAPTIVE_KEEP_RATES: dict[str, float] = {
     "maneuver": 1.0,
     "straight_moving": 0.5,
     "berthed": 0.1,
+}
+
+# Model hyperparameters shared across runners
+LGB_V2_PARAMS: dict[str, object] = {
+    "objective": "regression_l1",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 127,
+    "min_child_samples": 20,
+    "subsample": 0.7,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "random_state": SEED,
+    "n_jobs": 8,
+    "deterministic": True,
+    "force_col_wise": True,
+    "verbosity": -1,
+}
+
+SPARK_GBT_V2_PARAMS: dict[str, object] = {
+    "maxDepth": 5,
+    "maxIter": 40,
+    "seed": SEED,
+}
+
+LGB_EVENT_PARAMS: dict[str, object] = {
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_child_samples": 20,
+    "subsample": 0.7,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "random_state": SEED,
+    "n_jobs": 8,
+    "deterministic": True,
+    "force_col_wise": True,
+    "verbosity": -1,
 }
 
 # Categorical encodings
@@ -386,33 +429,4 @@ def profile_months(profile: str) -> list[tuple[int, int]]:
     """Return sorted unique (year, month) tuples for a named run profile."""
     if profile not in PROFILES:
         raise KeyError(f"unknown profile {profile!r}; expected one of {list(PROFILES)}")
-    p = PROFILES[profile]
-    return sorted(set(p["train"] + p["val"] + p["test"]))
-
-
-# ---------------------------------------------------------------------------
-# Work-tree paths
-# ---------------------------------------------------------------------------
-WORK_RAW = WORK / "raw"
-WORK_CLEAN = WORK / "clean"
-WORK_FUSED = WORK / "fused"
-WORK_SAMPLES = WORK / "samples"
-
-SUBSET_PATH = WORK_RAW / "subset.parquet"
-CLEAN_PATH = WORK_CLEAN / "clean.parquet"
-FUSED_PATH = WORK_FUSED / "fused.parquet"
-
-
-def samples_path() -> Path:
-    """Canonical path of the feature/target samples table."""
-    return WORK_SAMPLES / "samples.parquet"
-
-
-def staging_paths() -> dict[str, Path]:
-    """All pipeline work-tree artifact paths keyed by stage name."""
-    return {
-        "subset": SUBSET_PATH,
-        "clean": CLEAN_PATH,
-        "fuse": FUSED_PATH,
-        "samples": samples_path(),
-    }
+    return PROFILES[profile].months()

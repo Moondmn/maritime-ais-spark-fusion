@@ -8,14 +8,10 @@ event/anomaly stages all evaluate on the same yardstick:
   actual future position;
 * moving / berthed split at speed > 0.5 kn;
 * paired vessel-level bootstrap for A-vs-E comparisons;
-* feature sets follow the additive per-group ablation design of
-  ``ais.config.set_features``: A = AIS kinematics (13), B = A + shiptype
-  (14), C = A + geography (15), D = A + weather (20), E = A + shiptype +
-  geography + weather (23, union); a local identical fallback is used when
-  ``ais.config`` is not importable yet.
+* additive per-group ablation sets from ``ais.config.set_features_v2``.
 
 Data resolution always prefers fresh ``data/work`` artifacts and falls back
-to the prebuilt ``data/guide`` equivalents, logging which one is used.
+to the prebuilt ``data/guide`` equivalents.
 """
 
 from __future__ import annotations
@@ -28,6 +24,10 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+
+from ais.logging_utils import get_logger
+
+log = get_logger(__name__)
 
 # ------------------------------------------------------------------ constants
 
@@ -51,84 +51,6 @@ SHIPTYPE_NAMES: dict[int, str] = {
     82: "tanker haz-B", 83: "tanker haz-C", 84: "tanker haz-D",
     89: "tanker other",
 }
-
-# --------------------------------------------------------------- feature sets
-
-_A_KINEMATICS: list[str] = [
-    "speed", "course", "heading", "dlat", "dlon", "dspeed", "dcourse",
-    "dt_prev", "speed_roll5", "msg_idx", "hour", "lat", "lon",
-]
-_SHIP: list[str] = ["shiptype"]
-_GEO: list[str] = ["dist_nearest_harbour_km", "in_territorial_waters"]
-_WEATHER: list[str] = ["tmp_c", "wspd", "ugrd", "vgrd", "rh", "prmsl", "apcp"]
-
-# Additive per-group ablation sets (same semantics as ais.config.set_features):
-# B adds only shiptype, C only geography, D only weather; E is the union.
-_FALLBACK_SETS: dict[str, list[str]] = {
-    "A": list(_A_KINEMATICS),
-    "B": list(_A_KINEMATICS) + list(_SHIP),
-    "C": list(_A_KINEMATICS) + list(_GEO),
-    "D": list(_A_KINEMATICS) + list(_WEATHER),
-    "E": list(_A_KINEMATICS) + list(_SHIP) + list(_GEO) + list(_WEATHER),
-}
-
-_FEATURE_SETS_CACHE: dict[str, list[str]] | None = None
-_FEATURE_SOURCE_CACHE: str | None = None
-
-
-def _sets_from_config() -> dict[str, list[str]] | None:
-    """Use ``ais.config.set_features`` exactly when that module is importable.
-
-    The protocol uses additive per-group ablation sets: A = AIS kinematics
-    (13), B = A + shiptype (14), C = A + geography (15), D = A + weather (20),
-    E = A + shiptype + geography + weather (23, the union). This gives clean
-    contrasts A vs B (vessel), A vs C (geography), A vs D (weather) and A vs E
-    (all context). No cumulative normalization is applied.
-    """
-    try:
-        from ais.config import set_features  # type: ignore
-    except Exception:
-        return None
-    try:
-        raw = {name: [str(c) for c in set_features(name)]
-               for name in ("A", "B", "C", "D", "E")}
-    except Exception:
-        return None
-    if not all(raw.get(n) for n in ("A", "B", "C", "D", "E")):
-        return None
-    return raw
-
-
-def get_feature_sets() -> dict[str, list[str]]:
-    """Return a fresh copy of the A..E feature-set mapping.
-
-    Imported from ``ais.config.set_features`` when available, otherwise the
-    identical local fallback is used. The choice is cached for the process.
-    """
-    global _FEATURE_SETS_CACHE, _FEATURE_SOURCE_CACHE
-    if _FEATURE_SETS_CACHE is None:
-        from_config = _sets_from_config()
-        if from_config is not None:
-            _FEATURE_SETS_CACHE = from_config
-            _FEATURE_SOURCE_CACHE = "ais.config.set_features"
-        else:
-            _FEATURE_SETS_CACHE = {k: list(v) for k, v in _FALLBACK_SETS.items()}
-            _FEATURE_SOURCE_CACHE = "ais.metrics fallback (identical nesting)"
-    return {k: list(v) for k, v in _FEATURE_SETS_CACHE.items()}
-
-
-def feature_source() -> str:
-    """Where the feature-set definitions came from."""
-    get_feature_sets()
-    return _FEATURE_SOURCE_CACHE or "unknown"
-
-
-def all_feature_columns() -> list[str]:
-    """Union of all feature columns across A..E, order preserved."""
-    sets = get_feature_sets()
-    return list(dict.fromkeys(c for name in ("A", "B", "C", "D", "E")
-                              for c in sets[name]))
-
 
 # ----------------------------------------------------------- data path helpers
 
@@ -161,13 +83,6 @@ def resolve_data_paths(root: str | Path | None = None) -> dict[str, Any]:
     }
 
 
-def log_data_paths(paths: Mapping[str, Any], prefix: str = "[data]") -> None:
-    """Print which artifacts a stage will use."""
-    print(f"{prefix} samples: {paths['samples']} ({paths['samples_source']})")
-    print(f"{prefix} clean:   {paths['clean']} ({paths['clean_source']})")
-    print(f"{prefix} feature sets: {feature_source()}")
-
-
 # ------------------------------------------------------------------- geometry
 
 
@@ -182,28 +97,6 @@ def haversine_km(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> np.ndarray:
     return 2.0 * R_KM * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
 
 
-def dead_reckoning(lat: Any, lon: Any, speed_kn: Any, course_deg: Any,
-                   horizon_s: float) -> tuple[np.ndarray, np.ndarray]:
-    """Dead-reckoning position after ``horizon_s`` seconds.
-
-    Uses the same local flat-earth approximation as the target builder:
-    speed (kn) x time -> metres along the course, converted to degrees with
-    111.32 km per degree of latitude and cos(lat) scaling for longitude.
-    Missing speed/course behave as zero (no drift).
-    """
-    lat_arr = np.asarray(lat, dtype=np.float64)
-    lon_arr = np.asarray(lon, dtype=np.float64)
-    speed = np.nan_to_num(np.asarray(speed_kn, dtype=np.float64), nan=0.0)
-    course = np.nan_to_num(np.asarray(course_deg, dtype=np.float64), nan=0.0)
-    dist_m = speed * KN_TO_MS * float(horizon_s)
-    theta = np.radians(course)
-    north_m = dist_m * np.cos(theta)
-    east_m = dist_m * np.sin(theta)
-    lat_dr = lat_arr + north_m / M_PER_DEG
-    lon_dr = lon_arr + east_m / (M_PER_DEG * np.cos(np.radians(lat_arr)))
-    return lat_dr, lon_dr
-
-
 def reconstruct_position(dr_lat: Any, dr_lon: Any, res_north_km: Any,
                          res_east_km: Any, lat: Any) -> tuple[np.ndarray, np.ndarray]:
     """Reconstruct predicted lat/lon from DR plus a north/east correction (km)."""
@@ -214,28 +107,6 @@ def reconstruct_position(dr_lat: Any, dr_lon: Any, res_north_km: Any,
     lat_arr = np.asarray(lat, dtype=np.float64)
     pred_lat = dr_lat + res_n / 111.32
     pred_lon = dr_lon + res_e / (111.32 * np.cos(np.radians(lat_arr)))
-    return pred_lat, pred_lon
-
-
-def displacement_target(lat: Any, lon: Any, fut_lat: Any, fut_lon: Any
-                        ) -> tuple[np.ndarray, np.ndarray]:
-    """Direct-target displacement (km north, km east) from current to future."""
-    lat_arr = np.asarray(lat, dtype=np.float64)
-    lon_arr = np.asarray(lon, dtype=np.float64)
-    dy_km = (np.asarray(fut_lat, dtype=np.float64) - lat_arr) * 111.32
-    dx_km = ((np.asarray(fut_lon, dtype=np.float64) - lon_arr) * 111.32
-             * np.cos(np.radians(lat_arr)))
-    return dy_km, dx_km
-
-
-def reconstruct_position_from_displacement(lat: Any, lon: Any, dy_km: Any,
-                                           dx_km: Any) -> tuple[np.ndarray, np.ndarray]:
-    """Reconstruct predicted lat/lon from a direct north/east displacement (km)."""
-    lat_arr = np.asarray(lat, dtype=np.float64)
-    lon_arr = np.asarray(lon, dtype=np.float64)
-    pred_lat = lat_arr + np.asarray(dy_km, dtype=np.float64) / 111.32
-    pred_lon = lon_arr + (np.asarray(dx_km, dtype=np.float64)
-                          / (111.32 * np.cos(np.radians(lat_arr))))
     return pred_lat, pred_lon
 
 
@@ -440,71 +311,6 @@ def cap_rows(df: pd.DataFrame, n: int | None, seed: int = SEED) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     idx = np.sort(rng.choice(len(df), size=int(n), replace=False))
     return df.iloc[idx].reset_index(drop=True)
-
-
-# ------------------------------------------------------------------ fill rules
-
-
-def apply_fill_rules(df: pd.DataFrame, feature_cols: Sequence[str] | None = None,
-                     fit_month: int = 5, month_col: str = "month") -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Fill missing feature values using medians fitted on May rows only.
-
-    Rules (identical across feature sets):
-    * ``shiptype`` missing -> -1;
-    * ``in_territorial_waters`` -> int8 (missing -> 0);
-    * every other feature column -> May median (leakage rule: fit stats on
-      the training month only, apply to all rows).
-    """
-    feature_cols = list(feature_cols) if feature_cols is not None else all_feature_columns()
-    out = df.copy()
-
-    # Special-cased fields first so their sentinels are not overwritten.
-    if "shiptype" in out.columns:
-        ship_missing = float(out["shiptype"].isna().mean())
-        out["shiptype"] = out["shiptype"].fillna(-1.0).astype(np.float64)
-    else:
-        ship_missing = 0.0
-    if "in_territorial_waters" in out.columns:
-        terr_missing = float(out["in_territorial_waters"].isna().mean())
-        out["in_territorial_waters"] = (
-            out["in_territorial_waters"].fillna(0).astype(np.int8))
-    else:
-        terr_missing = 0.0
-
-    if month_col in out.columns:
-        fit_mask = out[month_col] == fit_month
-    else:
-        fit_mask = pd.Series(True, index=out.index)
-    fit_rows = int(fit_mask.sum())
-
-    median_cols = [c for c in feature_cols
-                   if c not in ("shiptype", "in_territorial_waters")
-                   and c in out.columns]
-    medians: dict[str, float] = {}
-    missing_pct: dict[str, float] = {}
-    for c in median_cols:
-        col = pd.to_numeric(out[c], errors="coerce")
-        missing_pct[c] = round(100.0 * float(col.isna().mean()), 4)
-        med = float(col[fit_mask].median()) if fit_rows else float("nan")
-        if not math.isfinite(med):
-            med = 0.0
-        medians[c] = med
-        out[c] = col.fillna(med)
-    if "shiptype" in out.columns:
-        missing_pct["shiptype"] = round(100.0 * ship_missing, 4)
-        medians["shiptype"] = -1.0
-    if "in_territorial_waters" in out.columns:
-        missing_pct["in_territorial_waters"] = round(100.0 * terr_missing, 4)
-        medians["in_territorial_waters"] = 0.0
-
-    stats = {
-        "fit_month": int(fit_month),
-        "fit_rows": fit_rows,
-        "inference_rule": "medians fitted on May rows only; shiptype missing -> -1; in_territorial_waters -> int8",
-        "medians": {k: round(v, 6) for k, v in sorted(medians.items())},
-        "missing_pct_before_fill": dict(sorted(missing_pct.items())),
-    }
-    return out, stats
 
 
 # ------------------------------------------------------------------ JSON utils

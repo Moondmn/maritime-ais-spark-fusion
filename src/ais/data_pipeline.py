@@ -11,7 +11,6 @@ harbour/island/port geography, vessel static metadata) -> Spark applyInPandas
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import tempfile
 import time
@@ -19,10 +18,10 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-import duckdb
 import numpy as np
 import pandas as pd
 
+from ais.audit import audit_resampled_partition
 from ais.config import (
     BBOX,
     EXTERNAL,
@@ -31,6 +30,11 @@ from ais.config import (
     RAW,
     ROOT,
 )
+from ais.drive_sync import sync_v2_month_to_drive
+from ais.logging_utils import get_logger
+from ais.spark_utils import get_spark_v2
+
+log = get_logger(__name__)
 
 R_KM = 6371.0088
 GFS_TOLERANCE_MS = int(GFS_TOLERANCE_MS)
@@ -105,38 +109,6 @@ def filter_teleport_mask(emp_kn, dt_s, max_kn: float = 50.0, min_dt_s: float = 5
     d = np.asarray(dt_s, dtype=np.float64)
     teleport = np.isfinite(e) & np.isfinite(d) & (d >= float(min_dt_s)) & (e > float(max_kn))
     return ~teleport
-
-
-def get_spark_v2(app_name: str = "ais-etl", master: str = "local[8]", driver_memory: str = "4g"):
-    """Out-of-core local Spark session tuned for 14 GB RAM / 16-thread laptop."""
-    os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
-    src_dir = str(ROOT / "src")
-    existing_pp = os.environ.get("PYTHONPATH", "")
-    parts = [p for p in existing_pp.split(os.pathsep) if p]
-    if src_dir not in parts:
-        os.environ["PYTHONPATH"] = os.pathsep.join([src_dir, *parts]) if parts else src_dir
-    local_dir = ROOT / "tmp" / "spark-local"
-    local_dir.mkdir(parents=True, exist_ok=True)
-
-    from pyspark.sql import SparkSession
-
-    spark = (
-        SparkSession.builder
-        .master(master)
-        .appName(app_name)
-        .config("spark.driver.memory", driver_memory)
-        .config("spark.sql.shuffle.partitions", "32")
-        .config("spark.ui.enabled", "false")
-        .config("spark.sql.execution.arrow.pyspark.enabled", "true")
-        .config("spark.sql.execution.arrow.maxRecordsPerBatch", "10000")
-        .config("spark.ui.showConsoleProgress", "false")
-        .config("spark.local.dir", str(local_dir))
-        .config("spark.driver.host", "127.0.0.1")
-        .config("spark.driver.bindAddress", "127.0.0.1")
-        .getOrCreate()
-    )
-    spark.sparkContext.setLogLevel("ERROR")
-    return spark
 
 
 def _spark_schema_from_dtypes(dtypes_map: dict[str, str]):
@@ -247,49 +219,6 @@ def _make_v2_resample_udf():
         from ais.resample import resample_segment_pdf
         return resample_segment_pdf(pdf)
     return _fn
-
-
-def _audit_resampled_partition(part_dir: Path) -> dict:
-    """Fast DuckDB/PyArrow invariant audit on a single written month partition."""
-    con = duckdb.connect()
-    try:
-        glob_path = str(part_dir / "*.parquet").replace("'", "''")
-        q = f"""
-            SELECT
-                COUNT(*) AS rows,
-                COUNT(DISTINCT vessel_id) AS vessels,
-                COUNT(DISTINCT segment_id) AS segments,
-                MAX(speed) AS max_speed,
-                MIN(speed) AS min_speed,
-                SUM(CASE WHEN speed = 60.0 THEN 1 ELSE 0 END) AS n_speed_60,
-                SUM(CASE WHEN speed IS NULL THEN 1 ELSE 0 END) AS n_speed_null,
-                MAX(ABS(dcourse_deg_wrapped)) AS max_abs_dcourse,
-                STDDEV(dist_nearest_island_km) AS std_island_km,
-                STDDEV(dist_nearest_harbour_km) AS std_harbour_km,
-                AVG(in_piraeus_port) AS pct_piraeus_port,
-                AVG(CASE WHEN vis_km IS NOT NULL THEN 1.0 ELSE 0.0 END) AS vis_cov,
-                AVG(CASE WHEN gust IS NOT NULL THEN 1.0 ELSE 0.0 END) AS gust_cov,
-                MIN(t - _wx_t_ms) AS min_wx_age_ms,
-                MAX(t - _wx_t_ms) AS max_wx_age_ms,
-                SUM(valid_hist) AS n_valid_hist,
-                SUM(valid_p900) AS n_valid_p900,
-                SUM(valid_p1800) AS n_valid_p1800,
-                SUM(valid_p3600) AS n_valid_p3600,
-                SUM(CASE WHEN valid_p3600 = 1 AND speed > 0.5 THEN 1 ELSE 0 END) AS n_p3600_underway,
-                SUM(is_maneuver) AS n_maneuver
-            FROM read_parquet('{glob_path}')
-        """
-        row = con.execute(q).fetchone()
-        cols = [d[0] for d in con.description]
-        d = dict(zip(cols, row))
-        for k, v in list(d.items()):
-            if isinstance(v, (np.generic,)):
-                d[k] = v.item()
-            elif isinstance(v, float) and not np.isfinite(v):
-                d[k] = None
-        return d
-    finally:
-        con.close()
 
 
 def run_v2_etl_month(
@@ -540,7 +469,7 @@ def run_v2_etl_month(
         seg.unpersist()
         fuse_resamp_s = time.perf_counter() - t_fuse
 
-    audit = _audit_resampled_partition(part_dir)
+    audit = audit_resampled_partition(part_dir)
     total_s = time.perf_counter() - t_start
     parq_bytes = sum(p.stat().st_size for p in part_dir.glob("*.parquet"))
     ok_speed60 = int(audit.get("n_speed_60") or 0) == 0
@@ -578,17 +507,21 @@ def run_v2_etl_month(
         "all_checks_ok": bool(ok_speed60 and ok_max_spd and ok_dc and ok_wx and ok_geo),
         "output_dir": str(part_dir),
     }
-    print(
-        f"[etl_v2] {result['label']}: raw={n_raw:,} -> clean={n_clean:,} -> "
-        f"3m={result['resampled_rows']:,} ({result['compression_vs_raw']}x, {result['parquet_mb']} MB) | "
-        f"p3600_underway={audit.get('n_p3600_underway', 0):,} | "
-        f"ok={result['all_checks_ok']} ({result['total_s']:.1f}s)",
-        flush=True,
+    log.info(
+        "[etl_v2] %s: raw=%s -> clean=%s -> 3m=%s (%sx, %s MB) | p3600_underway=%s | ok=%s (%.1fs)",
+        result["label"], f"{n_raw:,}", f"{n_clean:,}", f"{result['resampled_rows']:,}",
+        result["compression_vs_raw"], result["parquet_mb"],
+        f"{audit.get('n_p3600_underway', 0):,}", result["all_checks_ok"], result["total_s"],
     )
     return result
 
 
-def run_v2_pipeline(profile: str = "dev_local", resume: bool = True, master: str = "local[8]", driver_memory: str = "4g") -> dict:
+def run_v2_pipeline(
+    profile: str = "dev_local",
+    resume: bool = True,
+    master: str | None = None,
+    driver_memory: str | None = None,
+) -> dict:
     """Run out-of-core per-month Spark ETL for a named profile and write reports/pipeline.json."""
     from pyspark.sql.types import ByteType, DoubleType, ShortType, StringType, StructField, StructType
     from ais.config import (
@@ -622,7 +555,7 @@ def run_v2_pipeline(profile: str = "dev_local", resume: bool = True, master: str
         part_dir = out_base / f"year={yr}" / f"month={mo:02d}"
         has_parq = part_dir.is_dir() and any(part_dir.glob("*.parquet"))
         if resume and lbl in by_label and by_label[lbl].get("all_checks_ok") and has_parq:
-            print(f"[etl_v2] {lbl}: complete, skipped (--resume)", flush=True)
+            log.info("[etl_v2] %s: complete, skipped (--resume)", lbl)
             continue
         pending.append((yr, mo))
 
@@ -651,6 +584,7 @@ def run_v2_pipeline(profile: str = "dev_local", resume: bool = True, master: str
                 _save_v2_pipeline_report(
                     report_path, profile, months, by_label, n_static, time.perf_counter() - t_all
                 )
+                sync_v2_month_to_drive(res, report_path)
             static_sdf.unpersist()
         finally:
             try:
@@ -679,7 +613,7 @@ def _save_v2_pipeline_report(report_path: Path, profile: str, months: list[tuple
     tot_mb = round(sum(m["parquet_mb"] for m in ordered), 2)
     report = {
                 "profile": profile,
-        "split": {k: [f"{y}-{m:02d}" for y, m in v] for k, v in PROFILES[profile].items()},
+        "split": PROFILES[profile].split_labels(),
         "config": {
             "bbox": BBOX,
             "segment_gap_s": SEGMENT_GAP_S_V2,
@@ -705,7 +639,7 @@ def _save_v2_pipeline_report(report_path: Path, profile: str, months: list[tuple
         },
         "static_registry_unique_vessels": int(n_static),
         "months": ordered,
-        "outage_note": "June 2019 (486,325 rows, ~93% collection shortfall) explicitly excluded from full_16m.",
+        "outage_note": "June 2019 (486,325 rows, ~93% collection shortfall) explicitly excluded from multi-season profiles.",
         "output_base": str(WORK_V2_RESAMPLED),
         "elapsed_s": round(elapsed_s, 2),
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
